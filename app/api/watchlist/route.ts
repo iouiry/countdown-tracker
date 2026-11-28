@@ -1,0 +1,47 @@
+import { connection, type NextRequest } from "next/server";
+import { errorResponse } from "@/lib/server/errors";
+import { fetchItem } from "@/lib/server/items";
+import { readWatchlist, updateWatchlist } from "@/lib/server/storage";
+import { itemKey, sourceFor, type MediaType } from "@/lib/types";
+
+const MEDIA_TYPES: MediaType[] = ["movie", "tv", "game"];
+
+export async function GET() {
+  await connection();
+  return Response.json({ items: await readWatchlist() });
+}
+
+/** Add a title: body { type, sourceId }. Details are fetched server-side. */
+export async function POST(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as { type?: string; sourceId?: string } | null;
+  const type = body?.type as MediaType | undefined;
+  const sourceId = String(body?.sourceId ?? "");
+  if (!type || !MEDIA_TYPES.includes(type) || !/^\d+$/.test(sourceId)) {
+    return Response.json(
+      { error: { message: "Send { type: movie|tv|game, sourceId: numeric id }" } },
+      { status: 400 },
+    );
+  }
+
+  const key = itemKey(type, sourceFor(type), sourceId);
+  const existing = (await readWatchlist()).find((i) => i.key === key);
+  if (existing) return Response.json({ item: existing });
+
+  try {
+    const item = await fetchItem(type, sourceId, true);
+    await updateWatchlist((items) =>
+      items.some((i) => i.key === key) ? items : [...items, item],
+    );
+    return Response.json({ item }, { status: 201 });
+  } catch (e) {
+    return errorResponse(sourceFor(type), e);
+  }
+}
+
+/** Remove a title: ?key=movie:tmdb:123 */
+export async function DELETE(req: NextRequest) {
+  const key = req.nextUrl.searchParams.get("key");
+  if (!key) return Response.json({ error: { message: "Missing ?key=" } }, { status: 400 });
+  const items = await updateWatchlist((list) => list.filter((i) => i.key !== key));
+  return Response.json({ items });
+}

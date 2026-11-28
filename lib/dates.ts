@@ -1,0 +1,155 @@
+import type { DatePrecision, ReleaseItem, ReleaseStatus } from "./types";
+
+/**
+ * All release-date math lives here. Release dates are calendar dates
+ * ("YYYY-MM-DD") with a precision; a day-precision release counts down to
+ * 00:00 local time on that day. Approximate dates never get a countdown.
+ */
+
+const DAY_MS = 86_400_000;
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+export function parseISODate(s: string): { y: number; m: number; d: number } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (!match) return null;
+  return { y: Number(match[1]), m: Number(match[2]), d: Number(match[3]) };
+}
+
+/** Local-time midnight at the start of the given calendar date. */
+export function localMidnight(dateStr: string): Date | null {
+  const p = parseISODate(dateStr);
+  return p ? new Date(p.y, p.m - 1, p.d) : null;
+}
+
+/** Local calendar date of a Date, as "YYYY-MM-DD". */
+export function toLocalISODate(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+/** Exclusive local-time end of the period the date falls in. */
+export function periodEnd(dateStr: string, precision: DatePrecision): Date | null {
+  const p = parseISODate(dateStr);
+  if (!p || precision === "tba") return null;
+  switch (precision) {
+    case "day":
+      return new Date(p.y, p.m - 1, p.d + 1);
+    case "month":
+      return new Date(p.y, p.m, 1);
+    case "quarter": {
+      const q = Math.floor((p.m - 1) / 3);
+      return new Date(p.y, (q + 1) * 3, 1);
+    }
+    case "year":
+      return new Date(p.y + 1, 0, 1);
+  }
+}
+
+/** The instant to count down to, or null when the date is not precise. */
+export function countdownTarget(item: Pick<ReleaseItem, "releaseDate" | "precision">): Date | null {
+  if (item.precision !== "day" || !item.releaseDate) return null;
+  return localMidnight(item.releaseDate);
+}
+
+export interface CountdownParts {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  totalMs: number;
+}
+
+export function countdownParts(target: Date, now: number): CountdownParts {
+  const totalMs = Math.max(0, target.getTime() - now);
+  const totalSeconds = Math.floor(totalMs / 1000);
+  return {
+    days: Math.floor(totalSeconds / 86_400),
+    hours: Math.floor((totalSeconds % 86_400) / 3600),
+    minutes: Math.floor((totalSeconds % 3600) / 60),
+    seconds: totalSeconds % 60,
+    totalMs,
+  };
+}
+
+/** Human label for a release date at its precision. */
+export function formatRelease(
+  dateStr: string | null,
+  precision: DatePrecision,
+  locale?: string,
+): string {
+  if (!dateStr || precision === "tba") return "Date TBA";
+  const p = parseISODate(dateStr);
+  if (!p) return "Date TBA";
+  const date = new Date(p.y, p.m - 1, p.d);
+  switch (precision) {
+    case "day":
+      return new Intl.DateTimeFormat(locale, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }).format(date);
+    case "month":
+      return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(date);
+    case "quarter":
+      return `Q${Math.floor((p.m - 1) / 3) + 1} ${p.y}`;
+    case "year":
+      return String(p.y);
+  }
+}
+
+/** Status of a date relative to a calendar day ("YYYY-MM-DD"). */
+export function statusOn(
+  dateStr: string | null,
+  precision: DatePrecision,
+  todayISO: string,
+): ReleaseStatus {
+  if (!dateStr || precision === "tba") return "tba";
+  const end = periodEnd(dateStr, precision);
+  const today = localMidnight(todayISO);
+  if (!end || !today) return "tba";
+  if (precision === "day") return dateStr <= todayISO ? "released" : "upcoming";
+  return end.getTime() <= today.getTime() ? "released" : "upcoming";
+}
+
+export type Horizon = "week" | "month" | "later" | "undated" | "released";
+
+export const HORIZON_ORDER: Horizon[] = ["week", "month", "later", "undated", "released"];
+
+export const HORIZON_TITLES: Record<Horizon, string> = {
+  week: "This week",
+  month: "Next 30 days",
+  later: "Later",
+  undated: "No date yet",
+  released: "Out now",
+};
+
+/** Which watchlist group an item belongs to at a given instant. */
+export function horizonOf(
+  item: Pick<ReleaseItem, "releaseDate" | "precision" | "status">,
+  now: number,
+): Horizon {
+  if (!item.releaseDate || item.precision === "tba") {
+    return item.status === "released" ? "released" : "undated";
+  }
+  if (item.precision === "day") {
+    const target = localMidnight(item.releaseDate);
+    if (!target) return "undated";
+    const diff = target.getTime() - now;
+    if (diff <= 0) return "released";
+    if (diff <= 7 * DAY_MS) return "week";
+    if (diff <= 30 * DAY_MS) return "month";
+    return "later";
+  }
+  const end = periodEnd(item.releaseDate, item.precision);
+  if (end && end.getTime() <= now) return "released";
+  return "later";
+}
+
+/** Sort key: soonest first; approximate dates sort by the start of their period. */
+export function sortValue(item: Pick<ReleaseItem, "releaseDate" | "precision">): number {
+  if (!item.releaseDate || item.precision === "tba") return Number.POSITIVE_INFINITY;
+  const t = localMidnight(item.releaseDate)?.getTime() ?? Number.POSITIVE_INFINITY;
+  // Within the same start date, precise dates come before vague ones.
+  return item.precision === "day" ? t : t + 1;
+}

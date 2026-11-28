@@ -1,0 +1,182 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { api, errorMessage } from "@/lib/api-client";
+import { HORIZON_ORDER, HORIZON_TITLES, horizonOf, sortValue, type Horizon } from "@/lib/dates";
+import type { KeyStatus, MediaType, ReleaseItem } from "@/lib/types";
+import { GroupHeading, TypeIcon } from "./bits";
+import { NextUpHero } from "./NextUpHero";
+import { ReleaseCard } from "./ReleaseCard";
+import { SearchPanel } from "./SearchPanel";
+import { SetupNotice } from "./SetupNotice";
+import { useNow } from "./useNow";
+
+type Filter = "all" | MediaType;
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "movie", label: "Movies" },
+  { value: "tv", label: "TV" },
+  { value: "game", label: "Games" },
+];
+
+export function Watchlist() {
+  const now = useNow();
+  const [items, setItems] = useState<ReleaseItem[] | null>(null);
+  const [status, setStatus] = useState<KeyStatus | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshNote, setRefreshNote] = useState<{ text: string; error: boolean } | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
+
+  async function runRefresh(force: boolean) {
+    setRefreshing(true);
+    try {
+      const r = await api.refresh(force);
+      setItems(r.items);
+      const notes: string[] = [];
+      if (r.changed.length) notes.push(`${r.changed.length} release date${r.changed.length > 1 ? "s" : ""} moved.`);
+      if (r.errors.length) notes.push(`Couldn't refresh ${r.errors.map((e) => e.title).join(", ")}. Showing saved dates.`);
+      if (force && !r.changed.length && !r.errors.length) notes.push("All dates are up to date.");
+      setRefreshNote(notes.length ? { text: notes.join(" "), error: r.errors.length > 0 } : null);
+    } catch (e) {
+      setRefreshNote({ text: `Couldn't check for date changes: ${errorMessage(e)}`, error: true });
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [list, keys] = await Promise.all([api.watchlist(), api.status()]);
+        if (cancelled) return;
+        setItems(list);
+        setStatus(keys);
+        if (list.length) await runRefresh(false);
+      } catch (e) {
+        if (!cancelled) setLoadError(errorMessage(e));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const watchKeys = useMemo(() => new Set((items ?? []).map((i) => i.key)), [items]);
+
+  async function remove(item: ReleaseItem) {
+    setItems((prev) => prev?.filter((i) => i.key !== item.key) ?? prev);
+    try {
+      setItems(await api.remove(item.key));
+    } catch (e) {
+      setRefreshNote({ text: `Couldn't remove ${item.title}: ${errorMessage(e)}`, error: true });
+      setItems(await api.watchlist().catch(() => items));
+    }
+  }
+
+  const added = (item: ReleaseItem) =>
+    setItems((prev) => (prev?.some((i) => i.key === item.key) ? prev : [...(prev ?? []), item]));
+
+  const visible = (items ?? []).filter((i) => filter === "all" || i.type === filter);
+  const sorted = [...visible].sort((a, b) => sortValue(a) - sortValue(b));
+
+  let hero: ReleaseItem | undefined;
+  const groups = new Map<Horizon, ReleaseItem[]>();
+  if (now !== null) {
+    hero = sorted.find((i) => i.precision === "day" && horizonOf(i, now) !== "released");
+    for (const item of sorted) {
+      if (item === hero) continue;
+      const h = horizonOf(item, now);
+      groups.set(h, [...(groups.get(h) ?? []), item]);
+    }
+    // Most recently released first.
+    groups.get("released")?.reverse();
+  }
+
+  let rowIndex = 0;
+
+  return (
+    <div className="flex flex-col gap-8 pt-8 sm:pt-10">
+      {status && <SetupNotice status={status} />}
+      <SearchPanel watchKeys={watchKeys} onAdded={added} />
+
+      {loadError && (
+        <p className="rounded-xl border border-line bg-panel p-4 text-danger">Couldn&apos;t load your watchlist: {loadError}</p>
+      )}
+
+      {items === null || now === null ? (
+        !loadError && <p className="font-display text-sm text-faint">Tuning in…</p>
+      ) : items.length === 0 ? (
+        <section className="py-12 sm:py-20 max-w-2xl">
+          <p className="font-display text-xs text-pulse">Standby</p>
+          <h2 className="font-display font-bold text-3xl sm:text-5xl leading-tight mt-3 [font-stretch:85%]">
+            No countdowns running yet
+          </h2>
+          <p className="text-muted mt-4 text-lg">
+            Search for a movie, show or game above and add it to start a countdown, or see what&apos;s coming up in{" "}
+            <Link href="/discover" className="text-pulse underline decoration-pulse-line underline-offset-4 hover:text-signal">
+              Discover
+            </Link>
+            .
+          </p>
+        </section>
+      ) : (
+        <>
+          {hero && <NextUpHero item={hero} />}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  aria-pressed={filter === f.value}
+                  onClick={() => setFilter(f.value)}
+                  className={`px-3.5 py-1.5 rounded-full text-sm border inline-flex items-center gap-1.5 transition-colors ${
+                    filter === f.value
+                      ? "border-pulse bg-pulse-soft text-pulse font-semibold"
+                      : "border-line text-muted hover:text-signal hover:border-white/25"
+                  }`}
+                >
+                  {f.value !== "all" && <TypeIcon type={f.value} className="size-4" />}
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => runRefresh(true)}
+              disabled={refreshing}
+              className="inline-flex items-center gap-2 text-sm text-muted hover:text-pulse disabled:opacity-60"
+            >
+              <svg viewBox="0 0 16 16" className={`size-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden>
+                <path d="M13.5 8a5.5 5.5 0 11-1.6-3.9M13.5 2.5v3h-3" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              {refreshing ? "Checking dates…" : "Check for date changes"}
+            </button>
+          </div>
+          {refreshNote && (
+            <p className={`text-sm -mt-4 ${refreshNote.error ? "text-danger" : "text-pulse"}`}>{refreshNote.text}</p>
+          )}
+
+          {visible.length === 0 && (
+            <p className="text-muted">No {FILTERS.find((f) => f.value === filter)?.label.toLowerCase()} on your list.</p>
+          )}
+
+          {HORIZON_ORDER.filter((h) => groups.get(h)?.length).map((h) => (
+            <section key={h} aria-labelledby={`group-${h}`}>
+              <GroupHeading id={`group-${h}`} title={HORIZON_TITLES[h]} count={groups.get(h)!.length} />
+              <div className="flex flex-col gap-2.5">
+                {groups.get(h)!.map((item) => (
+                  <ReleaseCard key={item.key} item={item} index={rowIndex++} onRemove={remove} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}

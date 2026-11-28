@@ -1,0 +1,194 @@
+import { statusOn } from "./dates";
+import { itemKey, type ReleaseItem, type SearchResult } from "./types";
+
+/** Minimal shapes of the TMDB v3 responses we use. */
+export interface TmdbReleaseDate {
+  release_date: string;
+  type: number; // 1 Premiere, 2 Theatrical (limited), 3 Theatrical, 4 Digital, 5 Physical, 6 TV
+  note?: string;
+}
+
+export interface TmdbMovie {
+  id: number;
+  title: string;
+  overview?: string;
+  poster_path?: string | null;
+  release_date?: string;
+  status?: string;
+  release_dates?: {
+    results: { iso_3166_1: string; release_dates: TmdbReleaseDate[] }[];
+  };
+}
+
+export interface TmdbEpisode {
+  air_date?: string | null;
+  episode_number: number;
+  season_number: number;
+  name?: string;
+}
+
+export interface TmdbTv {
+  id: number;
+  name: string;
+  overview?: string;
+  poster_path?: string | null;
+  first_air_date?: string;
+  last_air_date?: string | null;
+  status?: string; // "Returning Series" | "Planned" | "In Production" | "Ended" | "Canceled" | "Pilot"
+  next_episode_to_air?: TmdbEpisode | null;
+}
+
+export interface TmdbListItem {
+  id: number;
+  media_type?: string;
+  title?: string;
+  name?: string;
+  poster_path?: string | null;
+  release_date?: string;
+  first_air_date?: string;
+}
+
+const IMG_BASE = "https://image.tmdb.org/t/p/w342";
+
+export function tmdbPoster(path?: string | null): string | null {
+  return path ? `${IMG_BASE}${path}` : null;
+}
+
+const dateOnly = (s?: string | null) => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null);
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+function earliestOfType(entries: TmdbReleaseDate[], type: number): string | null {
+  const dates = entries
+    .filter((e) => e.type === type)
+    .map((e) => dateOnly(e.release_date))
+    .filter((d): d is string => d !== null)
+    .sort();
+  return dates[0] ?? null;
+}
+
+/**
+ * Pick the release a fan in `region` cares about: the wide theatrical date
+ * (falling back to limited); once that has passed and a digital release is
+ * still ahead, track the digital date instead.
+ */
+export function normalizeMovie(
+  movie: TmdbMovie,
+  region: string,
+  todayISO: string,
+  nowISO: string,
+): ReleaseItem {
+  const entries =
+    movie.release_dates?.results.find((r) => r.iso_3166_1 === region)?.release_dates ?? [];
+  const theatrical = earliestOfType(entries, 3) ?? earliestOfType(entries, 2);
+  const digital = earliestOfType(entries, 4);
+
+  let releaseDate: string | null = null;
+  let releaseLabel = "Release date not announced";
+
+  if (theatrical && !(theatrical <= todayISO && digital && digital > todayISO)) {
+    releaseDate = theatrical;
+    releaseLabel = `In theaters (${region})`;
+  } else if (digital) {
+    releaseDate = digital;
+    releaseLabel = `Digital release (${region})`;
+  } else if (dateOnly(movie.release_date)) {
+    releaseDate = dateOnly(movie.release_date);
+    releaseLabel = "Release date";
+  }
+
+  const precision = releaseDate ? "day" : "tba";
+  return {
+    key: itemKey("movie", "tmdb", movie.id),
+    type: "movie",
+    source: "tmdb",
+    sourceId: String(movie.id),
+    title: movie.title,
+    posterUrl: tmdbPoster(movie.poster_path),
+    releaseDate,
+    precision,
+    releaseLabel,
+    status: statusOn(releaseDate, precision, todayISO),
+    overview: movie.overview || undefined,
+    addedAt: nowISO,
+    lastCheckedAt: nowISO,
+  };
+}
+
+function episodeLabel(ep: TmdbEpisode): string {
+  if (ep.episode_number === 1) {
+    return ep.season_number <= 1 ? "Series premiere" : `Season ${ep.season_number} premiere`;
+  }
+  return `Next episode S${pad2(ep.season_number)}E${pad2(ep.episode_number)}`;
+}
+
+/** Count down to the next episode or premiere; ended shows are marked released. */
+export function normalizeTv(tv: TmdbTv, todayISO: string, nowISO: string): ReleaseItem {
+  let releaseDate: string | null = null;
+  let releaseLabel: string;
+  let ended = false;
+
+  const nextDate = dateOnly(tv.next_episode_to_air?.air_date);
+  const firstAir = dateOnly(tv.first_air_date);
+
+  if (tv.next_episode_to_air && nextDate) {
+    releaseDate = nextDate;
+    releaseLabel = episodeLabel(tv.next_episode_to_air);
+  } else if (firstAir && firstAir > todayISO) {
+    releaseDate = firstAir;
+    releaseLabel = "Series premiere";
+  } else if (tv.status === "Ended" || tv.status === "Canceled") {
+    ended = true;
+    releaseDate = dateOnly(tv.last_air_date);
+    releaseLabel = tv.status === "Canceled" ? "Canceled" : "Series ended";
+  } else if (tv.status === "Returning Series") {
+    releaseLabel = "Next season not dated yet";
+  } else {
+    releaseLabel = "Premiere not dated yet";
+  }
+
+  const precision = releaseDate ? "day" : "tba";
+  return {
+    key: itemKey("tv", "tmdb", tv.id),
+    type: "tv",
+    source: "tmdb",
+    sourceId: String(tv.id),
+    title: tv.name,
+    posterUrl: tmdbPoster(tv.poster_path),
+    releaseDate,
+    precision,
+    releaseLabel,
+    status: ended ? "released" : statusOn(releaseDate, precision, todayISO),
+    overview: tv.overview || undefined,
+    addedAt: nowISO,
+    lastCheckedAt: nowISO,
+  };
+}
+
+/** Normalize a /search/multi, /movie/upcoming or /discover/tv list entry. */
+export function tmdbListResult(
+  r: TmdbListItem,
+  type: "movie" | "tv",
+  todayISO: string,
+): SearchResult {
+  const date = dateOnly(type === "movie" ? r.release_date : r.first_air_date);
+  const year = date?.slice(0, 4);
+  let subtitle: string;
+  if (type === "movie") {
+    subtitle = year ? `Movie, ${year}` : "Movie";
+  } else if (date && date > todayISO) {
+    subtitle = `TV series, premieres ${year}`;
+  } else {
+    subtitle = year ? `TV series since ${year}` : "TV series";
+  }
+  return {
+    key: itemKey(type, "tmdb", r.id),
+    type,
+    source: "tmdb",
+    sourceId: String(r.id),
+    title: (type === "movie" ? r.title : r.name) ?? "Untitled",
+    posterUrl: tmdbPoster(r.poster_path),
+    releaseDate: date,
+    precision: date ? "day" : "tba",
+    subtitle,
+  };
+}

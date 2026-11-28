@@ -1,0 +1,8 @@
+import { connection } from "next/server";
+import { keyStatus } from "@/lib/server/env";
+
+/** Which API keys are configured (never the key values themselves). */
+export async function GET() {
+  await connection();
+  return Response.json(keyStatus());
+}

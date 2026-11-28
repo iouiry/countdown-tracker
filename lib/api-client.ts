@@ -1,0 +1,56 @@
+import type { RefreshResult } from "./server/items";
+import type { KeyStatus, MediaType, ReleaseItem, SearchResult, SourceError } from "./types";
+
+/** Browser-side helpers. Components only ever talk to /api/*. */
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public kind?: SourceError["kind"],
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(input: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(input, init);
+  const json = (await res.json().catch(() => null)) as
+    | (T & { error?: { message?: string; kind?: SourceError["kind"] } })
+    | null;
+  if (!res.ok) {
+    throw new ApiError(json?.error?.message ?? `Request failed (${res.status})`, json?.error?.kind);
+  }
+  return json as T;
+}
+
+const jsonBody = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  status: () => call<KeyStatus>("/api/status"),
+
+  watchlist: async () => (await call<{ items: ReleaseItem[] }>("/api/watchlist")).items,
+
+  add: async (type: MediaType, sourceId: string) =>
+    (await call<{ item: ReleaseItem }>("/api/watchlist", jsonBody({ type, sourceId }))).item,
+
+  remove: async (key: string) =>
+    (await call<{ items: ReleaseItem[] }>(`/api/watchlist?key=${encodeURIComponent(key)}`, { method: "DELETE" }))
+      .items,
+
+  refresh: (force: boolean) => call<RefreshResult>("/api/refresh", jsonBody({ force })),
+
+  search: (q: string, type: "all" | MediaType, signal?: AbortSignal) =>
+    call<{ results: SearchResult[]; errors: SourceError[] }>(
+      `/api/search?q=${encodeURIComponent(q)}&type=${type}`,
+      { signal },
+    ),
+
+  discover: async (type: MediaType) =>
+    (await call<{ results: SearchResult[] }>(`/api/discover?type=${type}`)).results,
+};
+
+export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));

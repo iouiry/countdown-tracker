@@ -1,0 +1,144 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api, errorMessage } from "@/lib/api-client";
+import type { MediaType, ReleaseItem, SearchResult, SourceError } from "@/lib/types";
+import { AddButton } from "./AddButton";
+import { Poster, TypeIcon } from "./bits";
+
+type SearchType = "all" | MediaType;
+const SEARCH_TYPES: { value: SearchType; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "movie", label: "Movies" },
+  { value: "tv", label: "TV" },
+  { value: "game", label: "Games" },
+];
+
+export function SearchPanel({
+  watchKeys,
+  onAdded,
+}: {
+  watchKeys: Set<string>;
+  onAdded: (item: ReleaseItem) => void;
+}) {
+  const [q, setQ] = useState("");
+  const [type, setType] = useState<SearchType>("all");
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [errors, setErrors] = useState<SourceError[]>([]);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const query = q.trim();
+
+  useEffect(() => {
+    if (query.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const data = await api.search(query, type, controller.signal);
+        setResults(data.results);
+        setErrors(data.errors);
+        setFailure(null);
+      } catch (e) {
+        if (!controller.signal.aborted) setFailure(errorMessage(e));
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, type]);
+
+  function clear() {
+    setQ("");
+    setResults([]);
+    setErrors([]);
+    setFailure(null);
+  }
+
+  const open = query.length >= 2;
+
+  return (
+    <section aria-label="Search" className="flex flex-col gap-3">
+      <div className="flex flex-col md:flex-row gap-2 rounded-2xl border border-line bg-panel p-2 backdrop-blur-md focus-within:border-pulse-line transition-colors">
+        <label className="relative flex-1 flex items-center">
+          <span className="sr-only">Search movies, shows and games</span>
+          <svg viewBox="0 0 24 24" className="absolute left-3 size-5 text-pulse" aria-hidden>
+            <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.8" fill="none" />
+            <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              if (e.target.value.trim().length < 2) {
+                setResults([]);
+                setErrors([]);
+              }
+            }}
+            onKeyDown={(e) => e.key === "Escape" && clear()}
+            placeholder="Search a movie, show or game to track"
+            className="w-full bg-transparent pl-11 pr-3 py-2.5 text-[17px] placeholder:text-faint focus:outline-none caret-pulse"
+          />
+        </label>
+        <div className="flex gap-1" role="group" aria-label="Search in">
+          {SEARCH_TYPES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              aria-pressed={type === t.value}
+              onClick={() => setType(t.value)}
+              className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm whitespace-nowrap transition-colors ${
+                type === t.value ? "bg-pulse-soft text-pulse font-semibold" : "text-muted hover:text-signal"
+              }`}
+            >
+              {t.value !== "all" && <TypeIcon type={t.value} className="size-4" />}
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {open && (
+        <div className="rounded-2xl border border-line bg-panel-solid/90 p-2 backdrop-blur-xl" aria-live="polite">
+          {errors.map((e) => (
+            <p key={e.source} className="px-2 py-1.5 text-sm text-danger">
+              {e.message}
+            </p>
+          ))}
+          {failure && <p className="px-2 py-1.5 text-sm text-danger">Search failed: {failure}</p>}
+          {loading && results.length === 0 && <p className="px-2 py-3 text-faint font-display text-sm">Scanning…</p>}
+          {!loading && !failure && results.length === 0 && errors.length === 0 && (
+            <p className="px-2 py-3 text-muted">Nothing found for “{query}”. Try the original title.</p>
+          )}
+          <ul className="grid sm:grid-cols-2 gap-1">
+            {results.map((r) => (
+              <li key={r.key} className="flex items-center gap-3 rounded-xl p-2 hover:bg-white/5">
+                <Poster src={r.posterUrl} title={r.title} className="w-10 h-15 rounded shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium truncate" title={r.title}>
+                    {r.title}
+                  </p>
+                  <p className="text-sm text-muted flex items-center gap-1.5">
+                    <TypeIcon type={r.type} className="size-3.5 text-pulse shrink-0" />
+                    {r.subtitle}
+                  </p>
+                </div>
+                <AddButton result={r} onList={watchKeys.has(r.key)} onAdded={onAdded} />
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-end px-2 pt-1">
+            <button type="button" onClick={clear} className="text-sm text-faint hover:text-signal">
+              Close search
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
