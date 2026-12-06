@@ -8,24 +8,23 @@ export function SetupNotice({ status }: { status: KeyStatus }) {
     ...(status.rawg ? [] : [{ name: "RAWG_API_KEY", what: "games" }]),
   ];
   return (
-    <section className="relative overflow-hidden rounded-xl border border-line bg-panel p-5 sm:p-6 backdrop-blur-md">
-      <div aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-pulse" />
-      <h2 className="font-display font-semibold text-lg">No signal from your API keys</h2>
+    <section className="rounded-2xl border-2 border-accent bg-accent-soft p-5 sm:p-6">
+      <h2 className="headline text-xl">Add your API keys to start tracking</h2>
       <ul className="mt-3 space-y-1 text-muted">
         {missing.map((m) => (
           <li key={m.name}>
-            <code className="font-display text-sm text-pulse">{m.name}</code> is missing, so search and dates for{" "}
-            {m.what} won&apos;t load.
+            <code className="font-semibold text-accent">{m.name}</code> is missing, so search and dates for {m.what}{" "}
+            won&apos;t load.
           </li>
         ))}
       </ul>
-      <ol className="mt-4 list-decimal pl-5 space-y-1 text-muted marker:text-pulse marker:font-display">
+      <ol className="mt-4 list-decimal pl-5 space-y-1 text-muted marker:text-accent marker:font-bold">
         <li>
-          Open <code className="font-display text-sm text-signal">.env.local</code> in the project folder.
+          Open <code className="font-semibold text-ink">.env.local</code> in the project folder.
         </li>
         <li>Paste your keys after the equals signs and save.</li>
         <li>
-          Stop the app and run <code className="font-display text-sm text-signal">npm run dev</code> again.
+          Stop the app and run <code className="font-semibold text-ink">npm run dev</code> again.
         </li>
       </ol>
     </section>

@@ -5,6 +5,7 @@ import type { ReleaseItem, SearchResult } from "../types";
 import { cached, HOUR } from "./cache";
 import { rawgKey } from "./env";
 import { UpstreamError } from "./errors";
+import { withIgdbCovers } from "./igdb";
 
 /**
  * RAWG free tier: 20,000 requests/month, personal use, and every page that
@@ -38,13 +39,21 @@ export async function searchRawg(query: string): Promise<SearchResult[]> {
       page_size: "12",
     }),
   );
-  return data.results.map((g) => rawgListResult(g, today));
+  return withIgdbCovers(data.results.map((g) => ({ item: rawgListResult(g, today), query: coverQuery(g) })));
+}
+
+/** What IGDB needs to find this game's box art. */
+function coverQuery(g: RawgGame) {
+  const year = g.released && /^\d{4}/.test(g.released) ? Number(g.released.slice(0, 4)) : null;
+  return { slug: g.slug ?? "", name: g.name, year };
 }
 
 export async function getGame(id: string, fresh = false): Promise<ReleaseItem> {
   const game = await cached(`rawg:game:${id}`, 12 * HOUR, () => rawgGet<RawgGame>(`/games/${id}`), fresh);
   const now = new Date();
-  return normalizeRawgGame(game, toLocalISODate(now), now.toISOString());
+  const item = normalizeRawgGame(game, toLocalISODate(now), now.toISOString());
+  const [withCover] = await withIgdbCovers([{ item, query: coverQuery(game) }], true);
+  return withCover;
 }
 
 /** Upcoming games in the next 12 months, most-wishlisted first. */
@@ -59,5 +68,5 @@ export async function discoverGames(): Promise<SearchResult[]> {
       page_size: "30",
     }),
   );
-  return data.results.map((g) => rawgListResult(g, today));
+  return withIgdbCovers(data.results.map((g) => ({ item: rawgListResult(g, today), query: coverQuery(g) })));
 }

@@ -14,7 +14,7 @@ export function TypeIcon({ type, className = "size-4" }: { type: MediaType; clas
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 1.7,
+    strokeWidth: 1.8,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     className,
@@ -46,10 +46,10 @@ export function TypeIcon({ type, className = "size-4" }: { type: MediaType; clas
 }
 
 /** Glyph + type name. */
-export function TypeMark({ type }: { type: MediaType }) {
+export function TypeMark({ type, tone = "ink" }: { type: MediaType; tone?: "ink" | "paper" }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-muted">
-      <TypeIcon type={type} className="size-4 text-pulse" />
+    <span className={`inline-flex items-center gap-1.5 text-sm ${tone === "ink" ? "text-muted" : "text-paper-muted"}`}>
+      <TypeIcon type={type} className="size-4 text-accent" />
       {TYPE_NAMES[type]}
     </span>
   );
@@ -72,10 +72,7 @@ export function Poster({
   const shown = candidates[attempt];
   if (!shown) {
     return (
-      <div
-        aria-hidden
-        className={`bg-midnight border border-line text-pulse grid place-items-center font-display font-bold text-xl ${className}`}
-      >
+      <div aria-hidden className={`bg-ink text-paper grid place-items-center headline text-xl ${className}`}>
         {title.slice(0, 1)}
       </div>
     );
@@ -88,18 +85,17 @@ export function Poster({
       alt=""
       loading="lazy"
       onError={() => setFailures({ src, count: attempt + 1 })}
-      className={`object-cover bg-midnight ${className}`}
+      className={`object-cover bg-ink ${className}`}
     />
   );
 }
 
-/** Section heading: mono label, count, and a hairline running to the edge. */
+/** Poster-style section heading with the count set as a red superscript. */
 export function GroupHeading({ id, title, count }: { id: string; title: string; count: number }) {
   return (
-    <h2 id={id} className="flex items-center gap-3 mb-3">
-      <span className="font-display font-semibold text-sm sm:text-base tracking-tight">{title}</span>
-      <span className="font-display text-xs text-pulse">{String(count).padStart(2, "0")}</span>
-      <span aria-hidden className="h-px flex-1 bg-linear-to-r from-line to-transparent" />
+    <h2 id={id} className="headline text-2xl sm:text-3xl leading-none mb-1 flex items-start gap-2">
+      {title}
+      <span className="numerals text-accent text-base sm:text-lg leading-none">{count}</span>
     </h2>
   );
 }

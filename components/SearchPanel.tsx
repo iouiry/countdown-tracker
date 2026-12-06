@@ -62,13 +62,13 @@ export function SearchPanel({
   const open = query.length >= 2;
 
   return (
-    <section aria-label="Search" className="flex flex-col gap-3">
-      <div className="flex flex-col md:flex-row gap-2 rounded-2xl border border-line bg-panel p-2 backdrop-blur-md focus-within:border-pulse-line transition-colors">
+    <section aria-label="Search" className="relative flex flex-col gap-3">
+      <div className="flex flex-col md:flex-row gap-2 rounded-2xl border-2 border-ink bg-paper p-1.5 transition-colors focus-within:border-accent">
         <label className="relative flex-1 flex items-center">
           <span className="sr-only">Search movies, shows and games</span>
-          <svg viewBox="0 0 24 24" className="absolute left-3 size-5 text-pulse" aria-hidden>
-            <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.8" fill="none" />
-            <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <svg viewBox="0 0 24 24" className="absolute left-3 size-5 text-ink" aria-hidden>
+            <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="2" fill="none" />
+            <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
           <input
             type="search"
@@ -82,7 +82,7 @@ export function SearchPanel({
             }}
             onKeyDown={(e) => e.key === "Escape" && clear()}
             placeholder="Search a movie, show or game to track"
-            className="w-full bg-transparent pl-11 pr-3 py-2.5 text-[17px] placeholder:text-faint focus:outline-none caret-pulse"
+            className="w-full bg-transparent pl-11 pr-3 py-2.5 text-[17px] placeholder:text-faint focus:outline-none caret-accent"
           />
         </label>
         <div className="flex gap-1" role="group" aria-label="Search in">
@@ -92,8 +92,8 @@ export function SearchPanel({
               type="button"
               aria-pressed={type === t.value}
               onClick={() => setType(t.value)}
-              className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm whitespace-nowrap transition-colors ${
-                type === t.value ? "bg-pulse-soft text-pulse font-semibold" : "text-muted hover:text-signal"
+              className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
+                type === t.value ? "bg-ink text-paper" : "text-muted hover:text-ink hover:bg-accent-soft"
               }`}
             >
               {t.value !== "all" && <TypeIcon type={t.value} className="size-4" />}
@@ -104,27 +104,30 @@ export function SearchPanel({
       </div>
 
       {open && (
-        <div className="rounded-2xl border border-line bg-panel-solid/90 p-2 backdrop-blur-xl" aria-live="polite">
+        <div
+          className="rounded-2xl border-2 border-ink bg-paper p-2 shadow-[6px_6px_0_var(--ink)]"
+          aria-live="polite"
+        >
           {errors.map((e) => (
-            <p key={e.source} className="px-2 py-1.5 text-sm text-danger">
+            <p key={e.source} className="px-2 py-1.5 text-sm font-semibold text-accent">
               {e.message}
             </p>
           ))}
-          {failure && <p className="px-2 py-1.5 text-sm text-danger">Search failed: {failure}</p>}
-          {loading && results.length === 0 && <p className="px-2 py-3 text-faint font-display text-sm">Scanning…</p>}
+          {failure && <p className="px-2 py-1.5 text-sm font-semibold text-accent">Search failed: {failure}</p>}
+          {loading && results.length === 0 && <p className="px-2 py-3 text-faint">Searching…</p>}
           {!loading && !failure && results.length === 0 && errors.length === 0 && (
             <p className="px-2 py-3 text-muted">Nothing found for “{query}”. Try the original title.</p>
           )}
           <ul className="grid sm:grid-cols-2 gap-1">
             {results.map((r) => (
-              <li key={r.key} className="flex items-center gap-3 rounded-xl p-2 hover:bg-white/5">
-                <Poster src={r.posterUrl} title={r.title} className="w-10 h-15 rounded shrink-0" />
+              <li key={r.key} className="flex items-center gap-3 rounded-xl p-2 hover:bg-accent-soft">
+                <Poster src={r.posterUrl} title={r.title} className="w-10 h-15 rounded-sm shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium truncate" title={r.title}>
+                  <p className="font-semibold truncate" title={r.title}>
                     {r.title}
                   </p>
                   <p className="text-sm text-muted flex items-center gap-1.5">
-                    <TypeIcon type={r.type} className="size-3.5 text-pulse shrink-0" />
+                    <TypeIcon type={r.type} className="size-3.5 text-accent shrink-0" />
                     {r.subtitle}
                   </p>
                 </div>
@@ -133,7 +136,7 @@ export function SearchPanel({
             ))}
           </ul>
           <div className="flex justify-end px-2 pt-1">
-            <button type="button" onClick={clear} className="text-sm text-faint hover:text-signal">
+            <button type="button" onClick={clear} className="text-sm font-semibold text-muted hover:text-accent">
               Close search
             </button>
           </div>

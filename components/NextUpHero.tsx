@@ -3,53 +3,58 @@
 import { formatRelease, localMidnight } from "@/lib/dates";
 import type { ReleaseItem } from "@/lib/types";
 import { Poster, TypeMark } from "./bits";
-import { HeroCountdown, SignalMeter } from "./Countdown";
+import { FilmLeader, HeroClock } from "./Countdown";
 import { DateMovedNote } from "./ReleaseCard";
 
 /**
- * The soonest exact-dated release. The poster breaks out of the panel's top
- * edge; the T-minus readout is the loudest thing on the page.
+ * The soonest exact-dated release on an ink slab: film-leader dial with the
+ * day count, then the title and the rest of the clock. The poster is pinned
+ * over the slab's top-right corner like a print on a board.
  */
-export function NextUpHero({ item }: { item: ReleaseItem }) {
+export function NextUpHero({ item, onRemove }: { item: ReleaseItem; onRemove: (item: ReleaseItem) => void }) {
   const target = item.releaseDate ? localMidnight(item.releaseDate) : null;
   if (!target) return null;
   return (
-    <section aria-label="Next up" className="relative sm:mt-14">
-      <div className="relative overflow-hidden rounded-2xl border border-pulse-line bg-midnight/70 backdrop-blur-xl">
-        {item.posterUrl && (
-          <div
-            aria-hidden
-            className="absolute -inset-10 bg-cover bg-center opacity-25 blur-3xl"
-            style={{ backgroundImage: `url(${item.posterUrl})` }}
-          />
-        )}
-        {/* Signal line along the top edge. */}
-        <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-pulse to-transparent" />
-        <div className="relative grid gap-6 p-5 sm:p-8 sm:pl-[15.5rem]">
-          <div className="min-w-0">
-            <p className="font-display text-xs text-pulse tracking-tight">Next up</p>
-            <h2 className="font-display font-bold text-2xl sm:text-4xl leading-tight mt-2 text-balance [font-stretch:85%]">
-              {item.title}
-            </h2>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <TypeMark type={item.type} />
-              <span className="text-muted">{item.releaseLabel}</span>
-              <span className="text-signal">{formatRelease(item.releaseDate, "day")}</span>
+    <section aria-label="Next up" className="relative mt-2 lg:mt-10">
+      <div className="relative overflow-hidden rounded-[1.75rem] bg-ink text-paper">
+        <div className="relative grid gap-8 p-6 sm:p-10 md:grid-cols-[auto_1fr] items-center lg:pr-56">
+          <div className="justify-self-center md:justify-self-start">
+            <FilmLeader target={target} />
+          </div>
+          <div className="min-w-0 flex flex-col gap-5">
+            <div>
+              <p className="font-semibold text-accent">Next up</p>
+              <h2 className="headline text-3xl sm:text-5xl leading-[0.95] mt-2 text-balance">{item.title}</h2>
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <TypeMark type={item.type} tone="paper" />
+                <span className="text-paper-muted">{item.releaseLabel}</span>
+                <span className="font-semibold">{formatRelease(item.releaseDate, "day")}</span>
+              </div>
+              <DateMovedNote item={item} tone="paper" />
             </div>
-            <DateMovedNote item={item} />
+            <div className="@container">
+              <HeroClock target={target} />
+            </div>
           </div>
-          <div className="@container">
-            <HeroCountdown target={target} />
-          </div>
-          <SignalMeter target={target} className="max-w-md" />
         </div>
+        {/* The hero item isn't repeated in the list below, so it needs its own remove control. */}
+        <button
+          type="button"
+          onClick={() => onRemove(item)}
+          className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-paper-muted hover:bg-accent hover:text-paper"
+          aria-label={`Remove ${item.title}`}
+        >
+          <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          Remove
+        </button>
       </div>
-      {/* Poster overlaps the panel's top edge on wider screens. */}
-      <div className="hidden sm:block absolute left-8 -top-12 rise" style={{ "--i": 0 } as React.CSSProperties}>
+      <div className="hidden lg:block absolute right-10 -top-8 rotate-3 rise" style={{ "--i": 0 } as React.CSSProperties}>
         <Poster
           src={item.posterUrl}
           title={item.title}
-          className="w-44 h-66 rounded-xl border border-pulse-line shadow-[0_30px_60px_-20px_rgb(0_0_0/0.9),0_0_40px_-10px_rgb(0_209_178/0.5)]"
+          className="w-40 h-60 rounded-md ring-4 ring-paper shadow-[0_24px_48px_-16px_rgb(0_0_0/0.6)]"
         />
       </div>
     </section>

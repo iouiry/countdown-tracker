@@ -20,9 +20,9 @@ export function AddButton({
 
   if (onList) {
     return (
-      <span className={`inline-flex items-center gap-1.5 text-sm text-pulse whitespace-nowrap ${className}`}>
+      <span className={`inline-flex items-center gap-1.5 text-sm font-semibold text-accent whitespace-nowrap ${className}`}>
         <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
-          <path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         On your list
       </span>
@@ -47,11 +47,11 @@ export function AddButton({
         type="button"
         onClick={add}
         disabled={state === "adding"}
-        className="px-4 py-1.5 rounded-full bg-pulse text-midnight text-sm font-semibold whitespace-nowrap transition-shadow hover:shadow-[0_0_20px_rgb(0_209_178/0.55)] disabled:opacity-60"
+        className="px-4 py-1.5 rounded-full bg-ink text-paper text-sm font-semibold whitespace-nowrap transition-colors hover:bg-accent disabled:opacity-60"
       >
         {state === "adding" ? "Adding…" : state === "error" ? "Try again" : "Add"}
       </button>
-      {error && <span className="text-xs text-danger max-w-56">{error}</span>}
+      {error && <span className="text-xs font-semibold text-accent max-w-56">{error}</span>}
     </span>
   );
 }

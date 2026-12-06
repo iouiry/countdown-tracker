@@ -29,9 +29,10 @@ All third-party API calls go through the **server**. API keys must never reach t
 | Movies | TMDB API v3 | API Read Access Token (Bearer), `TMDB_TOKEN` | Use `/movie/{id}/release_dates` for per-region dates. Release types: 1 Premiere, 2 Limited theatrical, 3 Theatrical, 4 Digital, 5 Physical, 6 TV. Prefer type 3 for the user's region, then fall back to the `release_date` field. |
 | TV shows | TMDB API v3 | same token | `/tv/{id}` gives `next_episode_to_air`, `status` and `in_production`; `/tv/{id}/season/{n}` gives episode air dates. Countdown target = the next episode or season premiere. |
 | Games | RAWG API (`https://api.rawg.io/api`) | `RAWG_API_KEY`, sent as the `?key=` query param | `/games?search=&search_precise=true` for search, `/games/{id}` for details, `/games?dates=today,+1y&ordering=-added` for Discover. Only `released` (a date) + `tba` (bool) + per-platform `platforms[].released_at`, so no month/quarter precision. Free tier: personal use, 20,000 requests/month. |
+| Game box art | IGDB API v4 (`https://api.igdb.com/v4`) | Twitch app token from `IGDB_CLIENT_ID` + `IGDB_CLIENT_SECRET` (client-credentials grant, cached until expiry) | Optional, covers only (RAWG stays the source of dates). `lib/server/igdb.ts`: one batched `where slug = "a" \| slug = "b"` query per list, plus a `search "name"` fallback for single-game details. `pickIgdbMatch()` accepts only an exact slug or same name within a year, else the RAWG art stays. 4 req/s limit, so calls are queued 260ms apart. Covers cached 7 days (misses 24h). |
 
-- TMDB images: `https://image.tmdb.org/t/p/w342{poster_path}`. RAWG has only landscape `background_image`; `rawgPoster()` rewrites it to the CDN crop URL `/media/crop/600/400/…` (undocumented, so `Poster` falls back to the original URL on error).
-- **Attribution required**: the footer shows "This product uses the TMDB API but is not endorsed or certified by TMDB" and an active link crediting RAWG as the source of game data and images (RAWG's terms require the link on every page that shows its data). TODO: add the official TMDB logo next to the TMDB notice.
+- TMDB images: `https://image.tmdb.org/t/p/w342{poster_path}`. IGDB covers: `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/{image_id}.jpg` (528×748). RAWG has only landscape `background_image` (used when IGDB has no match or no keys); `rawgPoster()` rewrites it to the CDN crop URL `/media/crop/600/400/…` (undocumented, so `Poster` falls back to the original URL on error).
+- **Attribution required**: the footer shows "This product uses the TMDB API but is not endorsed or certified by TMDB" an active link crediting RAWG as the source of game data and images, and a link crediting IGDB for cover art (RAWG's terms require the link on every page that shows its data). TODO: add the official TMDB logo next to the TMDB notice.
 - Region for release dates comes from `RELEASE_REGION` (ISO 3166-1 code, e.g. `US`). Timezone = the browser's local timezone.
 - Before writing integration code, check the current API docs. Do not rely on memory for endpoint shapes; verify them against a real response.
 
@@ -42,7 +43,8 @@ All third-party API calls go through the **server**. API keys must never reach t
   - `cacheComponents` is on. GET route handlers that read env/files must call `await connection()` (from `next/server`), or they get prerendered at build time. Route `params` is a Promise.
   - Pages are thin server components that render client components. Client code gets the current time only through `useNow()`, which returns `null` during prerender, so time-dependent output is never baked into HTML.
 - **Tailwind CSS v4** with design tokens in `app/globals.css` (`@theme`). Gradients use `bg-linear-*`, not `bg-gradient-*`.
-- **Design system "Signal"** (broadcast / mission-control), built only from the user's palette: Cyan Pulse `#00D1B2` (`pulse`: live signal, countdown digits, active states, glow), Midnight Grid `#001F3F` (`midnight`/`abyss`: base), Pure Signal `#FFFFFF` (`signal`: text), Carbon Core `#2E2E2E` (`carbon`/`panel`: surfaces). Fonts: Martian Mono (display + numerals, uses the `wdth` axis via `font-stretch`) and Schibsted Grotesk (body). Fixed `.atmosphere` layer in the layout (aurora streak, faint grid, bokeh, grain). Keep `body` without a background or it hides that layer. Frontend work follows the project skill in `.claude/skills/frontend-design`.
+- **Design system "Premiere"** (light Swiss-poster page, red "on air" light), built only from the user's palette: Paper `#f3f3f3` (`paper`: page), Ink `#1b1b1b` (`ink`: type, thick rules, the hero slab), Red `#e9204f` (`accent`: day counts, film-leader sweep, active states, errors). Tokens are named by role (paper/ink/accent/muted/faint/rule) so a palette swap only touches `app/globals.css`. Fonts: Archivo (display; `.numerals` = condensed via `font-stretch: 68%`, `.headline` = expanded 125%/900) and Albert Sans (body). Signature element: the film-leader dial (`FilmLeader`), whose red sweep is a registered `@property --sweep` that empties once a minute. Frontend work follows the project skill in `.claude/skills/frontend-design`.
+- **Previous designs are saved as git tags.** `design-signal` = the dark cyan/midnight "Signal" design. To look at or restore one: `git checkout design-signal -- app/globals.css app/layout.tsx components/`.
 - **Persistence**: `data/watchlist.json`, read and written only through `lib/server/storage.ts` (serialized writes) so it can later be swapped for SQLite. `data/` is gitignored. A file that can't be parsed throws; it is never overwritten.
 - **Caching**: in-memory TTL cache in `lib/server/cache.ts` (12h details, 1h search, 6h discover). `fresh=true` bypasses it on refresh.
 - **Testing**: Vitest (`tests/`), with the timezone pinned to America/New_York so DST cases are deterministic. `server-only` is stubbed in `vitest.config.ts`.
@@ -66,8 +68,9 @@ lib/
   dates.ts                   # ALL date/countdown/precision logic (pure, tested)
   tmdb-normalize.ts          # TMDB JSON -> ReleaseItem (pure, tested)
   rawg-normalize.ts          # RAWG JSON -> ReleaseItem (pure, tested)
+  igdb-normalize.ts          # IGDB cover URL + match picking (pure, tested)
   api-client.ts              # browser -> /api/* helpers
-  server/                    # server-only: env, errors, cache, storage, tmdb, rawg, items (refresh/merge)
+  server/                    # server-only: env, errors, cache, storage, tmdb, rawg, igdb, items (refresh/merge)
 tests/                       # vitest
 data/watchlist.json          # gitignored
 .env.local                   # gitignored: API keys (template: .env.example)
@@ -109,6 +112,8 @@ Selection rules (see the tests for the exact cases):
 ```
 TMDB_TOKEN=            # TMDB "API Read Access Token" (v4 auth bearer, used for v3 endpoints)
 RAWG_API_KEY=          # from rawg.io/apidocs ("Get API key")
+IGDB_CLIENT_ID=        # optional, game covers: Twitch dev console app (Confidential)
+IGDB_CLIENT_SECRET=
 RELEASE_REGION=US
 ```
 
@@ -119,7 +124,7 @@ RELEASE_REGION=US
 ```
 npm install
 npm run dev        # http://localhost:3000
-npm test           # vitest (39 tests)
+npm test           # vitest (47 tests)
 npm run lint
 npm run build
 ```
@@ -130,10 +135,10 @@ npm run build
 - Date-only releases (no time) count down to **00:00 local time** on that day.
 - The UI never shows a precise countdown for a non-exact date.
 - Handle API failures gracefully: show cached data with a "couldn't refresh" note instead of a broken page.
-- Only `lib/server/*` calls TMDB/RAWG. Client components call `/api/*` only, via `lib/api-client.ts`.
+- Only `lib/server/*` calls TMDB/RAWG/IGDB. Client components call `/api/*` only, via `lib/api-client.ts`.
 - Keep normalizers pure (no fetch, no `Date.now()`: pass `today`/`now` in) so they stay testable.
 - Keep components small; client components only where interactivity is needed.
-- There is one accent color. Media types are distinguished by glyph (`TypeIcon`), not by color. Errors use `--danger`.
-- Motion: one load sequence only (`.acquire` on hero digits, `.rise` staggered via `--i` on rows/tiles) plus the header beacon; all disabled under `prefers-reduced-motion`.
-- The hero readout is sized in container units (`@container` + `cqw`) so a 3-digit day count always fits. Don't size it with `vw`.
+- There is one accent color. Media types are distinguished by glyph (`TypeIcon`), not by color. Errors use the accent red with bold weight (there is no separate error color).
+- Motion: one load sequence only (`.spin-in` on the film leader, `.rise` staggered via `--i` on rows/tiles) plus hover tilts on posters; all disabled under `prefers-reduced-motion`.
+- Hero numbers are sized in container units (`@container` + `cqw`) so a 3-digit day count always fits. Don't size them with `vw`.
 - Before saying a feature works, run the tests and open the app in the browser to check it.

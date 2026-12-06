@@ -20,6 +20,13 @@ export function rawgKey(): string {
   return key;
 }
 
+/** Optional: Twitch app credentials for IGDB box art. null when not set. */
+export function igdbCreds(): { clientId: string; secret: string } | null {
+  const clientId = val("IGDB_CLIENT_ID");
+  const secret = val("IGDB_CLIENT_SECRET");
+  return clientId && secret ? { clientId, secret } : null;
+}
+
 export function keyStatus(): KeyStatus {
   return {
     tmdb: !!val("TMDB_TOKEN"),

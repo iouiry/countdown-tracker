@@ -8,38 +8,65 @@ import { useNow } from "./useNow";
 const pad = (n: number) => String(n).padStart(2, "0");
 const DAY_MS = 86_400_000;
 
-/** The T-minus readout in the "Next up" hero: lit digits that acquire signal on load. */
-export function HeroCountdown({ target }: { target: Date }) {
+/**
+ * Film-leader dial: rings, crosshair and a red sweep that empties once a
+ * minute, wrapped around the day count.
+ */
+export function FilmLeader({ target }: { target: Date }) {
   const now = useNow();
-  // Sized to the readout's container (cqw), so "999:23:59:59" always fits the panel.
-  const size = "text-[min(12cqw,6.25rem)]";
-  if (now === null) return <div className={`${size} h-[1.2em]`} />;
+  const box = "relative aspect-square w-52 sm:w-64 shrink-0";
+  if (now === null) return <div className={box} />;
   const p = countdownParts(target, now);
-  if (p.totalMs === 0) {
-    return <p className={`readout numerals font-bold ${size} leading-none [font-stretch:75%]`}>Out now</p>;
-  }
+  const done = p.totalMs === 0;
+  const sweep = done ? 360 : (p.seconds / 60) * 360;
+  const digits = String(p.days).length;
+  return (
+    <div
+      className={`spin-in @container ${box}`}
+      role="timer"
+      aria-label={done ? "Out now" : `${p.days} days, ${p.hours} hours, ${p.minutes} minutes to go`}
+    >
+      <div className="leader-sweep absolute inset-[5%] rounded-full" style={{ "--sweep": `${sweep}deg` } as React.CSSProperties} />
+      <div aria-hidden className="absolute inset-0 rounded-full border-2 border-paper-rule" />
+      <div aria-hidden className="absolute inset-[5%] rounded-full border border-paper-rule" />
+      <div aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-paper-rule" />
+      <div aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-paper-rule" />
+      <div className="absolute inset-[21%] rounded-full bg-ink ring-1 ring-paper-rule grid place-items-center">
+        <div className="text-center">
+          <span
+            className={`numerals block leading-[0.8] text-paper ${
+              done ? "text-[17cqw]" : digits >= 3 ? "text-[21cqw]" : "text-[30cqw]"
+            }`}
+          >
+            {done ? "Out" : p.days}
+          </span>
+          {!done && <span className="block mt-[2cqw] text-[5cqw] text-paper-muted">{p.days === 1 ? "day" : "days"}</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Hours : minutes : seconds next to the dial. */
+export function HeroClock({ target }: { target: Date }) {
+  const now = useNow();
+  const size = "text-[min(17cqw,5.5rem)]";
+  if (now === null) return <div className={`${size} h-[1.3em]`} />;
+  const p = countdownParts(target, now);
+  if (p.totalMs === 0) return null;
   const units = [
-    { value: String(p.days), label: p.days === 1 ? "day" : "days" },
     { value: pad(p.hours), label: "hours" },
     { value: pad(p.minutes), label: "min" },
     { value: pad(p.seconds), label: "sec" },
   ];
   return (
-    <div
-      role="timer"
-      aria-label={`${p.days} days, ${p.hours} hours, ${p.minutes} minutes to go`}
-      className="flex items-start"
-    >
+    <div className="flex items-start" aria-hidden>
       {units.map((u, i) => (
         <Fragment key={u.label}>
-          {i > 0 && (
-            <span aria-hidden className={`numerals ${size} leading-none text-pulse/30 px-[0.06em] [font-stretch:75%]`}>
-              :
-            </span>
-          )}
-          <div className="acquire flex flex-col" style={{ "--i": i } as React.CSSProperties}>
-            <span className={`readout numerals font-bold ${size} leading-none [font-stretch:75%]`}>{u.value}</span>
-            <span className="text-faint text-xs sm:text-sm mt-2">{u.label}</span>
+          {i > 0 && <span className={`numerals ${size} leading-none text-paper-rule px-[0.05em]`}>:</span>}
+          <div className="flex flex-col">
+            <span className={`numerals ${size} leading-none text-accent`}>{u.value}</span>
+            <span className="text-xs sm:text-sm text-paper-muted mt-2">{u.label}</span>
           </div>
         </Fragment>
       ))}
@@ -47,54 +74,50 @@ export function HeroCountdown({ target }: { target: Date }) {
   );
 }
 
-/** Compact countdown for rows: "19d 22h 34m 35s". */
-export function CardCountdown({ target }: { target: Date }) {
+/** Big red day count that leads each watchlist row. */
+export function DaysLead({ target }: { target: Date }) {
   const now = useNow();
-  if (now === null) return <span className="numerals text-2xl">&nbsp;</span>;
+  if (now === null) return <span className="numerals text-5xl">&nbsp;</span>;
   const p = countdownParts(target, now);
-  if (p.totalMs === 0) return <span className="font-display font-semibold text-xl">Out now</span>;
+  if (p.totalMs === 0) return <Lead big="Out" small="now" />;
+  return <Lead big={String(p.days)} small={p.days === 1 ? "day" : "days"} accent />;
+}
+
+export function Lead({ big, small, accent = false }: { big: string; small?: string; accent?: boolean }) {
+  return (
+    <span className="flex flex-col">
+      <span
+        className={`numerals leading-[0.85] ${big.length > 3 ? "text-4xl sm:text-5xl" : "text-5xl sm:text-6xl"} ${
+          accent ? "text-accent" : "text-ink"
+        }`}
+      >
+        {big}
+      </span>
+      {small && <span className="text-xs text-faint mt-1">{small}</span>}
+    </span>
+  );
+}
+
+/** "04h 12m 09s" for the rest of the countdown on a row. */
+export function HmsCountdown({ target, className = "" }: { target: Date; className?: string }) {
+  const now = useNow();
+  if (now === null) return null;
+  const p = countdownParts(target, now);
+  if (p.totalMs === 0) return null;
   const parts: [string, string][] = [
-    [String(p.days), "d"],
     [pad(p.hours), "h"],
     [pad(p.minutes), "m"],
     [pad(p.seconds), "s"],
   ];
   return (
-    <span className="numerals font-semibold text-2xl leading-none whitespace-nowrap text-pulse [font-stretch:85%]" role="timer">
+    <span className={`numerals text-2xl leading-none whitespace-nowrap ${className}`} role="timer">
       {parts.map(([v, u]) => (
-        <span key={u} className="mr-2 last:mr-0">
+        <span key={u} className="mr-1.5 last:mr-0">
           {v}
-          <span className="text-faint text-sm font-normal ml-0.5">{u}</span>
+          <span className="text-faint text-sm font-medium">{u}</span>
         </span>
       ))}
     </span>
-  );
-}
-
-/**
- * Signal meter: 24 segments that light up as the release gets within six
- * months. A fuller meter means sooner.
- */
-const METER_WINDOW_MS = 180 * DAY_MS;
-const SEGMENTS = 24;
-
-export function SignalMeter({ target, className = "" }: { target: Date; className?: string }) {
-  const now = useNow();
-  if (now === null) return <div className={`h-1.5 ${className}`} />;
-  const remaining = Math.max(0, target.getTime() - now);
-  const closeness = 1 - Math.min(1, remaining / METER_WINDOW_MS);
-  const lit = remaining === 0 ? SEGMENTS : Math.max(1, Math.round(closeness * SEGMENTS));
-  return (
-    <div aria-hidden className={`flex gap-[3px] ${className}`}>
-      {Array.from({ length: SEGMENTS }, (_, i) => (
-        <span
-          key={i}
-          className={`h-1.5 flex-1 rounded-[1px] ${
-            i < lit ? "bg-pulse shadow-[0_0_6px_rgb(0_209_178/0.7)]" : "bg-white/10"
-          }`}
-        />
-      ))}
-    </div>
   );
 }
 

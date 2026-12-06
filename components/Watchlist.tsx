@@ -103,20 +103,21 @@ export function Watchlist() {
       <SearchPanel watchKeys={watchKeys} onAdded={added} />
 
       {loadError && (
-        <p className="rounded-xl border border-line bg-panel p-4 text-danger">Couldn&apos;t load your watchlist: {loadError}</p>
+        <p className="rounded-2xl border-2 border-accent p-4 font-semibold text-accent">
+          Couldn&apos;t load your watchlist: {loadError}
+        </p>
       )}
 
       {items === null || now === null ? (
-        !loadError && <p className="font-display text-sm text-faint">Tuning in…</p>
+        !loadError && <p className="text-faint">Loading your watchlist…</p>
       ) : items.length === 0 ? (
-        <section className="py-12 sm:py-20 max-w-2xl">
-          <p className="font-display text-xs text-pulse">Standby</p>
-          <h2 className="font-display font-bold text-3xl sm:text-5xl leading-tight mt-3 [font-stretch:85%]">
-            No countdowns running yet
+        <section className="py-12 sm:py-20 max-w-3xl">
+          <h2 className="headline text-4xl sm:text-6xl leading-[0.95]">
+            No countdowns running yet<span className="text-accent">.</span>
           </h2>
-          <p className="text-muted mt-4 text-lg">
+          <p className="text-muted mt-5 text-lg max-w-xl">
             Search for a movie, show or game above and add it to start a countdown, or see what&apos;s coming up in{" "}
-            <Link href="/discover" className="text-pulse underline decoration-pulse-line underline-offset-4 hover:text-signal">
+            <Link href="/discover" className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">
               Discover
             </Link>
             .
@@ -124,7 +125,7 @@ export function Watchlist() {
         </section>
       ) : (
         <>
-          {hero && <NextUpHero item={hero} />}
+          {hero && <NextUpHero item={hero} onRemove={remove} />}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
@@ -134,10 +135,8 @@ export function Watchlist() {
                   type="button"
                   aria-pressed={filter === f.value}
                   onClick={() => setFilter(f.value)}
-                  className={`px-3.5 py-1.5 rounded-full text-sm border inline-flex items-center gap-1.5 transition-colors ${
-                    filter === f.value
-                      ? "border-pulse bg-pulse-soft text-pulse font-semibold"
-                      : "border-line text-muted hover:text-signal hover:border-white/25"
+                  className={`px-3.5 py-1.5 rounded-full text-sm font-semibold border-2 inline-flex items-center gap-1.5 transition-colors ${
+                    filter === f.value ? "border-ink bg-ink text-paper" : "border-rule text-muted hover:border-ink hover:text-ink"
                   }`}
                 >
                   {f.value !== "all" && <TypeIcon type={f.value} className="size-4" />}
@@ -149,16 +148,16 @@ export function Watchlist() {
               type="button"
               onClick={() => runRefresh(true)}
               disabled={refreshing}
-              className="inline-flex items-center gap-2 text-sm text-muted hover:text-pulse disabled:opacity-60"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-accent disabled:opacity-60"
             >
               <svg viewBox="0 0 16 16" className={`size-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden>
-                <path d="M13.5 8a5.5 5.5 0 11-1.6-3.9M13.5 2.5v3h-3" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M13.5 8a5.5 5.5 0 11-1.6-3.9M13.5 2.5v3h-3" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               {refreshing ? "Checking dates…" : "Check for date changes"}
             </button>
           </div>
           {refreshNote && (
-            <p className={`text-sm -mt-4 ${refreshNote.error ? "text-danger" : "text-pulse"}`}>{refreshNote.text}</p>
+            <p className={`text-sm font-semibold -mt-4 ${refreshNote.error ? "text-accent" : "text-ink"}`}>{refreshNote.text}</p>
           )}
 
           {visible.length === 0 && (
@@ -166,9 +165,9 @@ export function Watchlist() {
           )}
 
           {HORIZON_ORDER.filter((h) => groups.get(h)?.length).map((h) => (
-            <section key={h} aria-labelledby={`group-${h}`}>
+            <section key={h} aria-labelledby={`group-${h}`} className="mt-2">
               <GroupHeading id={`group-${h}`} title={HORIZON_TITLES[h]} count={groups.get(h)!.length} />
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col mt-3">
                 {groups.get(h)!.map((item) => (
                   <ReleaseCard key={item.key} item={item} index={rowIndex++} onRemove={remove} />
                 ))}

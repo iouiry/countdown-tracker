@@ -1,181 +1,112 @@
 @import "tailwindcss";
 
 /*
- * "Signal" — a broadcast / mission-control look built on four colors:
- *   Cyan Pulse   #00D1B2  the live signal: countdown digits, active states, glow
- *   Midnight Grid #001F3F the dominant base and the grid it's drawn on
- *   Pure Signal  #FFFFFF  text
- *   Carbon Core  #2E2E2E  surfaces
- * Everything else is a tint or shade of those four.
+ * "Premiere" — a Swiss-poster page with a red "on air" light.
+ * Three colors only (plus alpha tints of them):
+ *   Paper #f3f3f3  page
+ *   Ink   #1b1b1b  type, rules, the hero slab
+ *   Red   #e9204f  the live signal: day counts, the film-leader sweep, active states
+ * The previous "Signal" design is saved in git as tag `design-signal`.
  */
 :root {
-  --pulse: #00d1b2;
-  --pulse-soft: rgb(0 209 178 / 0.14);
-  --pulse-line: rgb(0 209 178 / 0.35);
-  --midnight: #001f3f;
-  --abyss: #000a16; /* Midnight Grid pushed toward black, as in the reference image */
-  --signal: #ffffff;
-  --carbon: #2e2e2e;
-  --panel: rgb(46 46 46 / 0.55); /* Carbon Core over the midnight field */
-  --panel-solid: #141a22;
-  --line: rgb(255 255 255 / 0.1);
-  --muted: rgb(255 255 255 / 0.62);
-  --faint: rgb(255 255 255 / 0.4);
-  --danger: #ff8f80;
-  color-scheme: dark;
+  --paper: #f3f3f3;
+  --ink: #1b1b1b;
+  --accent: #e9204f;
+  --accent-soft: rgb(233 32 79 / 0.1);
+  --muted: rgb(27 27 27 / 0.68);
+  --faint: rgb(27 27 27 / 0.45);
+  --rule: rgb(27 27 27 / 0.14);
+  --paper-muted: rgb(243 243 243 / 0.62);
+  --paper-rule: rgb(243 243 243 / 0.18);
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-pulse: var(--pulse);
-  --color-pulse-soft: var(--pulse-soft);
-  --color-pulse-line: var(--pulse-line);
-  --color-midnight: var(--midnight);
-  --color-abyss: var(--abyss);
-  --color-signal: var(--signal);
-  --color-carbon: var(--carbon);
-  --color-panel: var(--panel);
-  --color-panel-solid: var(--panel-solid);
-  --color-line: var(--line);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
-  --color-danger: var(--danger);
+  --color-rule: var(--rule);
+  --color-paper-muted: var(--paper-muted);
+  --color-paper-rule: var(--paper-rule);
   --font-sans: var(--font-body);
-  --font-mono: var(--font-display);
   --font-display: var(--font-display);
 }
 
 html {
-  background: var(--abyss);
+  background: var(--paper);
 }
 
-/* No body background: it would paint over the fixed .atmosphere layer (z-index -1). */
 body {
-  color: var(--signal);
+  color: var(--ink);
   font-family: var(--font-body), sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--pulse);
-  color: var(--midnight);
+  background: var(--accent);
+  color: var(--paper);
 }
 
 :focus-visible {
-  outline: 2px solid var(--pulse);
+  outline: 2.5px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
-/* ---------- Atmosphere: fixed layers behind everything ---------- */
+/* ---------- Print texture: a halftone corner, like a screen-printed poster ---------- */
 
-.atmosphere {
+.halftone {
   position: fixed;
   inset: 0;
   z-index: -1;
-  overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(120% 80% at 50% 0%, #00284f 0%, var(--midnight) 30%, var(--abyss) 70%);
-}
-
-/* The aurora streak from the reference: long, skewed, blurred cyan light. */
-.atmosphere .streak {
-  position: absolute;
-  left: -20%;
-  width: 140%;
-  border-radius: 50%;
-  filter: blur(48px);
-  transform: rotate(-9deg);
-}
-.atmosphere .streak.a {
-  top: -14vh;
-  height: 30vh;
-  background: linear-gradient(90deg, transparent 5%, rgb(0 209 178 / 0.5) 40%, rgb(0 209 178 / 0.18) 70%, transparent 95%);
-}
-.atmosphere .streak.b {
-  top: 4vh;
-  height: 9vh;
-  filter: blur(22px);
-  background: linear-gradient(90deg, transparent 15%, rgb(150 255 236 / 0.35) 45%, transparent 80%);
-}
-
-/* Midnight Grid: a faint measurement grid that fades out toward the edges. */
-.atmosphere .grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgb(0 209 178 / 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(0 209 178 / 0.07) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(90% 60% at 50% 20%, black 0%, transparent 75%);
-}
-
-/* Out-of-focus signal lights at the bottom, as in the reference. */
-.atmosphere .bokeh {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -8vh;
-  height: 34vh;
-  filter: blur(18px);
-  opacity: 0.55;
-  background:
-    radial-gradient(closest-side, rgb(0 209 178 / 0.55), transparent) 6% 70% / 9vh 9vh no-repeat,
-    radial-gradient(closest-side, rgb(0 209 178 / 0.35), transparent) 18% 40% / 6vh 6vh no-repeat,
-    radial-gradient(closest-side, rgb(0 209 178 / 0.5), transparent) 31% 80% / 11vh 11vh no-repeat,
-    radial-gradient(closest-side, rgb(0 209 178 / 0.3), transparent) 47% 55% / 7vh 7vh no-repeat,
-    radial-gradient(closest-side, rgb(0 209 178 / 0.45), transparent) 63% 85% / 10vh 10vh no-repeat,
-    radial-gradient(closest-side, rgb(0 209 178 / 0.3), transparent) 76% 45% / 6vh 6vh no-repeat,
-    radial-gradient(closest-side, rgb(0 209 178 / 0.5), transparent) 90% 75% / 12vh 12vh no-repeat;
-}
-
-/* Film grain so the gradients read as light, not as flat fills. */
-.atmosphere .grain {
-  position: absolute;
-  inset: -50%;
-  opacity: 0.07;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  background-image: radial-gradient(var(--ink) 1.1px, transparent 1.3px);
+  background-size: 9px 9px;
+  opacity: 0.09;
+  mask-image: radial-gradient(70% 55% at 100% 0%, black, transparent 70%);
 }
 
 /* ---------- Type ---------- */
 
+/* Archivo's width axis does double duty: squeezed for numbers, stretched for headlines. */
 .numerals {
-  font-family: var(--font-display), monospace;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-display), sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-stretch: 68%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
-/* The live readout: lit cyan digits with a phosphor glow. */
-.readout {
-  color: var(--pulse);
-  text-shadow:
-    0 0 18px rgb(0 209 178 / 0.55),
-    0 0 48px rgb(0 209 178 / 0.25);
+.headline {
+  font-family: var(--font-display), sans-serif;
+  font-stretch: 125%;
+  font-weight: 900;
+  letter-spacing: -0.03em;
 }
 
-/* ---------- Motion: one orchestrated load sequence ---------- */
+/* ---------- Film leader dial ---------- */
 
-@keyframes acquire {
-  0% {
-    opacity: 0;
-    filter: blur(8px);
-    transform: translateY(10px);
-  }
-  60% {
-    opacity: 1;
-    filter: blur(0);
-  }
-  70% {
-    opacity: 0.55;
-  }
-  100% {
-    opacity: 1;
-    transform: none;
-  }
+/* Registered so the sweep angle can transition smoothly between ticks. */
+@property --sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
 }
+
+.leader-sweep {
+  background: conic-gradient(var(--accent) var(--sweep), transparent var(--sweep));
+  transition: --sweep 950ms linear;
+}
+
+/* ---------- Motion: one load sequence ---------- */
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -183,30 +114,24 @@ body {
   }
 }
 
-@keyframes beacon {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgb(0 209 178 / 0.6);
+@keyframes spin-in {
+  from {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.85);
   }
-  50% {
-    box-shadow: 0 0 0 6px rgb(0 209 178 / 0);
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-/* Each readout digit group "acquires signal" in turn. */
-.acquire {
-  animation: acquire 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 140ms + 150ms);
-}
-
-/* Rows and tiles rise in with a stagger set by --i. */
 .rise {
-  animation: rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 60ms + 250ms);
+  animation: rise 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms + 200ms);
 }
 
-.beacon {
-  animation: beacon 2.4s ease-in-out infinite;
+.spin-in {
+  animation: spin-in 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
