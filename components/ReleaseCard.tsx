@@ -10,7 +10,7 @@ export function DateMovedNote({ item, tone = "ink" }: { item: ReleaseItem; tone?
   if (!item.dateChangedAt) return null;
   return (
     <p className={`inline-flex items-center gap-1.5 text-sm font-semibold ${tone === "ink" ? "text-accent" : "text-paper"}`}>
-      <svg viewBox="0 0 16 16" className="size-3.5 text-accent" aria-hidden>
+      <svg viewBox="0 0 16 16" className={`size-3.5 ${tone === "ink" ? "text-accent" : "text-paper"}`} aria-hidden>
         <path d="M2 8h10M8 4l4 4-4 4" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       Date moved, was {formatRelease(item.previousReleaseDate ?? null, item.previousPrecision ?? "tba")}
@@ -61,10 +61,10 @@ export function ReleaseCard({
       <Poster
         src={item.posterUrl}
         title={item.title}
-        className="w-11 h-[66px] sm:w-14 sm:h-[84px] rounded-sm transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105"
+        className="w-11 h-[66px] sm:w-14 sm:h-[84px] rounded-[2px] transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105"
       />
       <div className="min-w-0 flex flex-col gap-1">
-        <h3 className="font-bold text-[17px] sm:text-lg leading-snug truncate" title={item.title}>
+        <h3 className="font-bold text-[17px] sm:text-lg leading-snug truncate text-ink" title={item.title}>
           {item.title}
         </h3>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -82,7 +82,7 @@ export function ReleaseCard({
       <button
         type="button"
         onClick={() => onRemove(item)}
-        className="absolute top-3 right-0 size-8 grid place-items-center rounded-full text-faint hover:text-paper hover:bg-accent"
+        className="absolute top-3 right-0 size-8 grid place-items-center rounded-sm text-faint hover:text-paper hover:bg-accent"
         aria-label={`Remove ${item.title}`}
         title="Remove from watchlist"
       >

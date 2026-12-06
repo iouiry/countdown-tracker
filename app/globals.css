@@ -1,24 +1,24 @@
 @import "tailwindcss";
 
 /*
- * "Premiere" — a Swiss-poster page with a red "on air" light.
- * Three colors only (plus alpha tints of them):
- *   Paper #f3f3f3  page
- *   Ink   #1b1b1b  type, rules, the hero slab
- *   Red   #e9204f  the live signal: day counts, the film-leader sweep, active states
- * The previous "Signal" design is saved in git as tag `design-signal`.
+ * "Guernsey" — a club-colours poster: navy ground, gold type, a red live light.
+ * Three colors only (plus alpha tints of them), named by role:
+ *   paper  Navy #0F1432  page, type on the red hero block
+ *   ink    Gold #FFAA00  type, rules, pills, the poster fallback
+ *   accent Red  #FF001E  the live signal: day counts, the hero block, active states, errors
+ * Previous designs are saved in git as tags `design-premiere` and `design-signal`.
  */
 :root {
-  --paper: #f3f3f3;
-  --ink: #1b1b1b;
-  --accent: #e9204f;
-  --accent-soft: rgb(233 32 79 / 0.1);
-  --muted: rgb(27 27 27 / 0.68);
-  --faint: rgb(27 27 27 / 0.45);
-  --rule: rgb(27 27 27 / 0.14);
-  --paper-muted: rgb(243 243 243 / 0.62);
-  --paper-rule: rgb(243 243 243 / 0.18);
-  color-scheme: light;
+  --paper: #0f1432;
+  --ink: #ffaa00;
+  --accent: #ff001e;
+  --accent-soft: rgb(255 0 30 / 0.16);
+  --muted: rgb(255 170 0 / 0.82);
+  --faint: rgb(255 170 0 / 0.66);
+  --rule: rgb(255 170 0 / 0.28);
+  --paper-muted: rgb(15 20 50 / 0.74);
+  --paper-rule: rgb(15 20 50 / 0.28);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -40,6 +40,7 @@ html {
 }
 
 body {
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body), sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -51,27 +52,46 @@ body {
 }
 
 :focus-visible {
-  outline: 2.5px solid var(--accent);
+  outline: 2.5px solid var(--ink);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
-/* ---------- Print texture: a halftone corner, like a screen-printed poster ---------- */
+/* ---------- Signature: nested chevron stripes, like the stripes on a club jumper ---------- */
 
-.halftone {
-  position: fixed;
-  inset: 0;
+.chevrons {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(5rem, 12vw, 8.5rem);
+  aspect-ratio: 250 / 215;
   z-index: -1;
   pointer-events: none;
-  background-image: radial-gradient(var(--ink) 1.1px, transparent 1.3px);
-  background-size: 9px 9px;
-  opacity: 0.09;
-  mask-image: radial-gradient(70% 55% at 100% 0%, black, transparent 70%);
+}
+
+/* Small caps label with a trailing rule: "NEXT UP ———". */
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.kicker::after {
+  content: "";
+  flex: 1;
+  max-width: 10rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
 }
 
 /* ---------- Type ---------- */
 
-/* Archivo's width axis does double duty: squeezed for numbers, stretched for headlines. */
+/* Archivo's width axis, squeezed for numbers and headlines alike. */
 .numerals {
   font-family: var(--font-display), sans-serif;
   font-variant-numeric: tabular-nums lining-nums;
@@ -80,11 +100,14 @@ body {
   letter-spacing: -0.01em;
 }
 
+/* Ultra-condensed caps, like the poster's "OUR COLOURS". */
 .headline {
   font-family: var(--font-display), sans-serif;
-  font-stretch: 125%;
+  font-stretch: 62%;
   font-weight: 900;
-  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  line-height: 0.9;
 }
 
 /* ---------- Film leader dial ---------- */
@@ -96,8 +119,9 @@ body {
   initial-value: 0deg;
 }
 
+/* Gold, because the dial sits on the red hero block. */
 .leader-sweep {
-  background: conic-gradient(var(--accent) var(--sweep), transparent var(--sweep));
+  background: conic-gradient(var(--ink) var(--sweep), transparent var(--sweep));
   transition: --sweep 950ms linear;
 }
 

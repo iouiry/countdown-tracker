@@ -63,7 +63,7 @@ export function SearchPanel({
 
   return (
     <section aria-label="Search" className="relative flex flex-col gap-3">
-      <div className="flex flex-col md:flex-row gap-2 rounded-2xl border-2 border-ink bg-paper p-1.5 transition-colors focus-within:border-accent">
+      <div className="flex flex-col md:flex-row gap-2 border-2 border-ink bg-paper p-1.5 transition-colors focus-within:border-accent">
         <label className="relative flex-1 flex items-center">
           <span className="sr-only">Search movies, shows and games</span>
           <svg viewBox="0 0 24 24" className="absolute left-3 size-5 text-ink" aria-hidden>
@@ -92,8 +92,8 @@ export function SearchPanel({
               type="button"
               aria-pressed={type === t.value}
               onClick={() => setType(t.value)}
-              className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
-                type === t.value ? "bg-ink text-paper" : "text-muted hover:text-ink hover:bg-accent-soft"
+              className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-extrabold uppercase tracking-wider whitespace-nowrap transition-colors ${
+                type === t.value ? "bg-ink text-paper" : "text-muted hover:text-ink hover:bg-rule"
               }`}
             >
               {t.value !== "all" && <TypeIcon type={t.value} className="size-4" />}
@@ -105,7 +105,7 @@ export function SearchPanel({
 
       {open && (
         <div
-          className="rounded-2xl border-2 border-ink bg-paper p-2 shadow-[6px_6px_0_var(--ink)]"
+          className="border-2 border-ink bg-paper p-2 shadow-[6px_6px_0_var(--accent)]"
           aria-live="polite"
         >
           {errors.map((e) => (
@@ -120,8 +120,8 @@ export function SearchPanel({
           )}
           <ul className="grid sm:grid-cols-2 gap-1">
             {results.map((r) => (
-              <li key={r.key} className="flex items-center gap-3 rounded-xl p-2 hover:bg-accent-soft">
-                <Poster src={r.posterUrl} title={r.title} className="w-10 h-15 rounded-sm shrink-0" />
+              <li key={r.key} className="flex items-center gap-3 p-2 hover:bg-accent-soft">
+                <Poster src={r.posterUrl} title={r.title} className="w-10 h-15 rounded-[2px] shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold truncate" title={r.title}>
                     {r.title}

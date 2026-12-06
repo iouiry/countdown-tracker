@@ -9,8 +9,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const DAY_MS = 86_400_000;
 
 /**
- * Film-leader dial: rings, crosshair and a red sweep that empties once a
- * minute, wrapped around the day count.
+ * Film-leader dial on the red hero block: navy rings and crosshair, a gold
+ * sweep that empties once a minute, and a navy centre with the gold day count.
  */
 export function FilmLeader({ target }: { target: Date }) {
   const now = useNow();
@@ -31,16 +31,16 @@ export function FilmLeader({ target }: { target: Date }) {
       <div aria-hidden className="absolute inset-[5%] rounded-full border border-paper-rule" />
       <div aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-paper-rule" />
       <div aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-paper-rule" />
-      <div className="absolute inset-[21%] rounded-full bg-ink ring-1 ring-paper-rule grid place-items-center">
+      <div className="absolute inset-[21%] rounded-full bg-paper grid place-items-center">
         <div className="text-center">
           <span
-            className={`numerals block leading-[0.8] text-paper ${
+            className={`numerals block leading-[0.8] text-ink ${
               done ? "text-[17cqw]" : digits >= 3 ? "text-[21cqw]" : "text-[30cqw]"
             }`}
           >
             {done ? "Out" : p.days}
           </span>
-          {!done && <span className="block mt-[2cqw] text-[5cqw] text-paper-muted">{p.days === 1 ? "day" : "days"}</span>}
+          {!done && <span className="block mt-[2cqw] text-[5cqw] font-bold uppercase tracking-widest text-faint">{p.days === 1 ? "day" : "days"}</span>}
         </div>
       </div>
     </div>
@@ -65,8 +65,8 @@ export function HeroClock({ target }: { target: Date }) {
         <Fragment key={u.label}>
           {i > 0 && <span className={`numerals ${size} leading-none text-paper-rule px-[0.05em]`}>:</span>}
           <div className="flex flex-col">
-            <span className={`numerals ${size} leading-none text-accent`}>{u.value}</span>
-            <span className="text-xs sm:text-sm text-paper-muted mt-2">{u.label}</span>
+            <span className={`numerals ${size} leading-none text-paper`}>{u.value}</span>
+            <span className="text-xs font-bold uppercase tracking-widest text-paper-muted mt-2">{u.label}</span>
           </div>
         </Fragment>
       ))}

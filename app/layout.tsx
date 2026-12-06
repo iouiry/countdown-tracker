@@ -23,10 +23,18 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} h-full`}>
-      <body className="min-h-full flex flex-col">
-        <div className="halftone" aria-hidden />
-        <header className="mx-auto w-full max-w-6xl px-4 sm:px-8 pt-6 sm:pt-8 flex items-center justify-between gap-4">
-          <Link href="/" className="headline text-xl sm:text-3xl leading-none">
+      <body className="relative isolate min-h-full flex flex-col">
+        {/* Signature: nested red and gold chevrons, as on the club-colours poster. */}
+        <svg className="chevrons" viewBox="0 0 250 215" fill="none" aria-hidden>
+          <g strokeWidth="20" strokeLinejoin="miter">
+            <path d="M-20 92H118L148 -20" stroke="var(--accent)" />
+            <path d="M-20 129H149L179 -20" stroke="var(--accent)" />
+            <path d="M-20 166H180L210 -20" stroke="var(--ink)" />
+            <path d="M-20 203H211L241 -20" stroke="var(--ink)" />
+          </g>
+        </svg>
+        <header className="mx-auto w-full max-w-6xl px-4 sm:px-8 pt-[clamp(4.75rem,10.3vw+0.5rem,7.8rem)] flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <Link href="/" className="headline text-[2.5rem] sm:text-6xl leading-[0.85]">
             Countdowns<span className="text-accent">.</span>
           </Link>
           <NavLinks />

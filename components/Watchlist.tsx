@@ -103,7 +103,7 @@ export function Watchlist() {
       <SearchPanel watchKeys={watchKeys} onAdded={added} />
 
       {loadError && (
-        <p className="rounded-2xl border-2 border-accent p-4 font-semibold text-accent">
+        <p className="border-2 border-accent p-4 font-bold text-accent">
           Couldn&apos;t load your watchlist: {loadError}
         </p>
       )}
@@ -112,7 +112,7 @@ export function Watchlist() {
         !loadError && <p className="text-faint">Loading your watchlist…</p>
       ) : items.length === 0 ? (
         <section className="py-12 sm:py-20 max-w-3xl">
-          <h2 className="headline text-4xl sm:text-6xl leading-[0.95]">
+          <h2 className="headline text-6xl sm:text-8xl">
             No countdowns running yet<span className="text-accent">.</span>
           </h2>
           <p className="text-muted mt-5 text-lg max-w-xl">
@@ -135,7 +135,7 @@ export function Watchlist() {
                   type="button"
                   aria-pressed={filter === f.value}
                   onClick={() => setFilter(f.value)}
-                  className={`px-3.5 py-1.5 rounded-full text-sm font-semibold border-2 inline-flex items-center gap-1.5 transition-colors ${
+                  className={`px-3.5 py-1.5 text-sm font-extrabold uppercase tracking-wider border-2 inline-flex items-center gap-1.5 transition-colors ${
                     filter === f.value ? "border-ink bg-ink text-paper" : "border-rule text-muted hover:border-ink hover:text-ink"
                   }`}
                 >

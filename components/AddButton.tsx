@@ -47,11 +47,11 @@ export function AddButton({
         type="button"
         onClick={add}
         disabled={state === "adding"}
-        className="px-4 py-1.5 rounded-full bg-ink text-paper text-sm font-semibold whitespace-nowrap transition-colors hover:bg-accent disabled:opacity-60"
+        className="px-4 py-1.5 bg-ink text-paper text-sm font-extrabold uppercase tracking-wider whitespace-nowrap transition-colors hover:bg-accent disabled:opacity-60"
       >
         {state === "adding" ? "Adding…" : state === "error" ? "Try again" : "Add"}
       </button>
-      {error && <span className="text-xs font-semibold text-accent max-w-56">{error}</span>}
+      {error && <span className="text-xs font-bold text-accent max-w-56">{error}</span>}
     </span>
   );
 }

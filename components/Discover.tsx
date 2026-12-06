@@ -45,19 +45,26 @@ export function Discover() {
     <div className="flex flex-col gap-8 pt-8 sm:pt-12">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="headline text-4xl sm:text-6xl leading-[0.95]">
+          <p className="kicker text-ink mb-4">
+            <span aria-hidden className="flex gap-1">
+              <span className="size-3 bg-accent" />
+              <span className="size-3 bg-ink" />
+            </span>
+            Discover
+          </p>
+          <h1 className="headline text-6xl sm:text-8xl">
             Coming up next<span className="text-accent">.</span>
           </h1>
           <p className="text-muted mt-3 text-lg">{active.blurb}</p>
         </div>
-        <div className="flex gap-1 rounded-full bg-ink p-1" role="tablist" aria-label="Category">
+        <div className="flex gap-1 bg-ink p-1" role="tablist" aria-label="Category">
           {TABS.map((t) => (
             <button
               key={t.value}
               role="tab"
               aria-selected={tab === t.value}
               onClick={() => setTab(t.value)}
-              className={`px-4 py-1.5 rounded-full inline-flex items-center gap-2 text-sm font-semibold transition-colors ${
+              className={`px-4 py-1.5 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider transition-colors ${
                 tab === t.value ? "bg-accent text-paper" : "text-paper-muted hover:text-paper"
               }`}
             >
@@ -72,7 +79,7 @@ export function Discover() {
 
       {!current && <p className="text-faint">Loading upcoming {active.label.toLowerCase()}…</p>}
       {current && "error" in current && (
-        <p className="rounded-2xl border-2 border-accent p-4 font-semibold text-accent">{current.error}</p>
+        <p className="border-2 border-accent p-4 font-bold text-accent">{current.error}</p>
       )}
       {current && "results" in current && current.results.length === 0 && (
         <p className="text-muted">Nothing upcoming found right now.</p>
@@ -85,15 +92,15 @@ export function Discover() {
                 <Poster
                   src={r.posterUrl}
                   title={r.title}
-                  className="w-full aspect-[2/3] rounded-lg transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
+                  className="w-full aspect-[2/3] rounded-sm transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
                 />
-                {/* Red date sticker, slapped over the poster's bottom edge. */}
-                <span className="absolute -bottom-3 left-2 -rotate-2 rounded-md bg-accent px-2.5 py-1 text-paper numerals text-lg leading-none shadow-[3px_3px_0_var(--ink)]">
+                {/* Red date sticker with a gold offset shadow, slapped over the poster's bottom edge. */}
+                <span className="absolute -bottom-3 left-2 -rotate-2 bg-accent px-2.5 py-1 text-paper numerals text-xl leading-none shadow-[3px_3px_0_var(--ink)]">
                   <RelativeDate date={r.releaseDate} precision={r.precision} />
                 </span>
               </div>
               <div className="min-w-0 mt-2">
-                <p className="font-bold leading-snug line-clamp-2" title={r.title}>
+                <p className="font-bold leading-snug line-clamp-2 text-ink" title={r.title}>
                   {r.title}
                 </p>
                 <p className="text-sm text-faint mt-0.5">{formatRelease(r.releaseDate, r.precision)}</p>

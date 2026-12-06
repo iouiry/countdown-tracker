@@ -49,7 +49,7 @@ export function TypeIcon({ type, className = "size-4" }: { type: MediaType; clas
 export function TypeMark({ type, tone = "ink" }: { type: MediaType; tone?: "ink" | "paper" }) {
   return (
     <span className={`inline-flex items-center gap-1.5 text-sm ${tone === "ink" ? "text-muted" : "text-paper-muted"}`}>
-      <TypeIcon type={type} className="size-4 text-accent" />
+      <TypeIcon type={type} className={`size-4 ${tone === "ink" ? "text-accent" : "text-paper"}`} />
       {TYPE_NAMES[type]}
     </span>
   );
@@ -72,7 +72,7 @@ export function Poster({
   const shown = candidates[attempt];
   if (!shown) {
     return (
-      <div aria-hidden className={`bg-ink text-paper grid place-items-center headline text-xl ${className}`}>
+      <div aria-hidden className={`bg-ink text-paper grid place-items-center headline text-2xl ${className}`}>
         {title.slice(0, 1)}
       </div>
     );
@@ -93,9 +93,9 @@ export function Poster({
 /** Poster-style section heading with the count set as a red superscript. */
 export function GroupHeading({ id, title, count }: { id: string; title: string; count: number }) {
   return (
-    <h2 id={id} className="headline text-2xl sm:text-3xl leading-none mb-1 flex items-start gap-2">
+    <h2 id={id} className="headline text-4xl sm:text-5xl mb-2 flex items-start gap-2">
       {title}
-      <span className="numerals text-accent text-base sm:text-lg leading-none">{count}</span>
+      <span className="numerals text-accent text-lg sm:text-xl leading-none">{count}</span>
     </h2>
   );
 }
