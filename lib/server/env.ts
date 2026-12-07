@@ -4,7 +4,8 @@ import { MissingKeysError } from "./errors";
 
 const val = (name: string) => process.env[name]?.trim() || "";
 
-export function region(): string {
+/** RELEASE_REGION from .env.local: the region until one is picked in the app. */
+export function defaultRegion(): string {
   return (val("RELEASE_REGION") || "US").toUpperCase();
 }
 
@@ -27,10 +28,10 @@ export function igdbCreds(): { clientId: string; secret: string } | null {
   return clientId && secret ? { clientId, secret } : null;
 }
 
-export function keyStatus(): KeyStatus {
+export function keyStatus(region: string): KeyStatus {
   return {
     tmdb: !!val("TMDB_TOKEN"),
     rawg: !!val("RAWG_API_KEY"),
-    region: region(),
+    region,
   };
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Albert_Sans, Archivo } from "next/font/google";
 import Link from "next/link";
 import { NavLinks } from "@/components/NavLinks";
+import { RegionPicker } from "@/components/RegionPicker";
 import "./globals.css";
 
 const display = Archivo({
@@ -37,7 +38,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Link href="/" className="headline text-[2.5rem] sm:text-6xl leading-[0.85]">
             Countdowns<span className="text-accent">.</span>
           </Link>
-          <NavLinks />
+          <div className="flex flex-wrap items-start gap-2">
+            <RegionPicker />
+            <NavLinks />
+          </div>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 sm:px-8 flex-1">{children}</main>
         <footer className="mx-auto w-full max-w-6xl px-4 sm:px-8 py-12">

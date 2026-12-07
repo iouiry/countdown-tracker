@@ -1,6 +1,7 @@
 import { connection, type NextRequest } from "next/server";
 import { errorResponse } from "@/lib/server/errors";
 import { fetchItem } from "@/lib/server/items";
+import { currentRegion } from "@/lib/server/region";
 import { readWatchlist, updateWatchlist } from "@/lib/server/storage";
 import { itemKey, sourceFor, type MediaType } from "@/lib/types";
 
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
   if (existing) return Response.json({ item: existing });
 
   try {
-    const item = await fetchItem(type, sourceId, true);
+    const item = await fetchItem(type, sourceId, await currentRegion(), true);
     await updateWatchlist((items) =>
       items.some((i) => i.key === key) ? items : [...items, item],
     );

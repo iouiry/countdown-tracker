@@ -33,7 +33,7 @@ All third-party API calls go through the **server**. API keys must never reach t
 
 - TMDB images: `https://image.tmdb.org/t/p/w342{poster_path}`. IGDB covers: `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/{image_id}.jpg` (528×748). RAWG has only landscape `background_image` (used when IGDB has no match or no keys); `rawgPoster()` rewrites it to the CDN crop URL `/media/crop/600/400/…` (undocumented, so `Poster` falls back to the original URL on error).
 - **Attribution required**: the footer shows "This product uses the TMDB API but is not endorsed or certified by TMDB" an active link crediting RAWG as the source of game data and images, and a link crediting IGDB for cover art (RAWG's terms require the link on every page that shows its data). TODO: add the official TMDB logo next to the TMDB notice.
-- Region for release dates comes from `RELEASE_REGION` (ISO 3166-1 code, e.g. `US`). Timezone = the browser's local timezone.
+- Region for movie release dates: picked in the header ("Dates for", `RegionPicker`), saved in `data/settings.json` via `lib/server/region.ts`; `RELEASE_REGION` (ISO 3166-1, e.g. `US`) is only the default. The list is `lib/regions.ts` (TMDB's countries minus historical codes). TMDB has few local dates for smaller markets (Morocco rarely has any, and `/discover/movie?region=MA` is empty), so a movie with no theatrical/digital date for the region uses the US date, labelled `In theaters (US) · no MA date yet`; the primary `release_date` is the last resort (it can come from one bad country entry). Discover falls back to worldwide upcoming movies (`worldwide: true`) when the region has none. Timezone = the browser's local timezone.
 - Before writing integration code, check the current API docs. Do not rely on memory for endpoint shapes; verify them against a real response.
 
 ## Tech stack
@@ -62,6 +62,7 @@ app/
   api/discover/route.ts      # GET ?type=movie|tv|game
   api/watchlist/route.ts     # GET / POST {type, sourceId} / DELETE ?key=
   api/refresh/route.ts       # POST {force?}: re-fetch items older than 12h
+  api/region/route.ts        # POST {region}: save the country, re-pick movie dates
 components/                  # client components; useNow.ts = shared 1s ticker
 lib/
   types.ts                   # ReleaseItem, SearchResult, ...
@@ -69,10 +70,11 @@ lib/
   tmdb-normalize.ts          # TMDB JSON -> ReleaseItem (pure, tested)
   rawg-normalize.ts          # RAWG JSON -> ReleaseItem (pure, tested)
   igdb-normalize.ts          # IGDB cover URL + match picking (pure, tested)
+  regions.ts                 # country list for the region picker + validation
   api-client.ts              # browser -> /api/* helpers
-  server/                    # server-only: env, errors, cache, storage, tmdb, rawg, igdb, items (refresh/merge)
+  server/                    # server-only: env, errors, cache, storage, region, tmdb, rawg, igdb, items (refresh/merge)
 tests/                       # vitest
-data/watchlist.json          # gitignored
+data/watchlist.json          # gitignored (also data/settings.json: chosen region)
 .env.local                   # gitignored: API keys (template: .env.example)
 ```
 
@@ -94,6 +96,7 @@ interface ReleaseItem {
   precision: DatePrecision;
   releaseLabel: string;        // "In theaters (US)", "Season 3 premiere", "PS5, PC"
   status: "upcoming" | "released" | "tba";
+  region?: string;             // movies: the country the date was picked for
   addedAt: string;
   lastCheckedAt: string;
   previousReleaseDate?: string | null; // set by refresh when the date moved (shown for 14 days)
@@ -103,7 +106,7 @@ interface ReleaseItem {
 ```
 
 Selection rules (see the tests for the exact cases):
-- **Movies**: wide theatrical (type 3) for `RELEASE_REGION`, else limited (2). Once theatrical has passed and digital (4) is still ahead, track digital. Else the primary `release_date`.
+- **Movies**: wide theatrical (type 3) for the chosen region, else limited (2). Once theatrical has passed and digital (4) is still ahead, track digital. Else the same pick for the US (labelled as a stand-in), else the primary `release_date`. Changing region re-picks saved movies (`needsRegion`), from cache when possible, and is never recorded as a "date moved".
 - **TV**: `next_episode_to_air`, else a future `first_air_date`, else Ended/Canceled = released, else TBA.
 - **Games (RAWG)**: `tba: true` means no date (even if a placeholder `released` exists). Otherwise the earliest upcoming per-platform `released_at`, else the game's `released`. The label lists the platforms sharing that date (short names like PS5, Switch).
 
@@ -114,7 +117,7 @@ TMDB_TOKEN=            # TMDB "API Read Access Token" (v4 auth bearer, used for 
 RAWG_API_KEY=          # from rawg.io/apidocs ("Get API key")
 IGDB_CLIENT_ID=        # optional, game covers: Twitch dev console app (Confidential)
 IGDB_CLIENT_SECRET=
-RELEASE_REGION=US
+RELEASE_REGION=US      # default country until one is picked in the app
 ```
 
 `.env.local` exists with empty values; `.env.example` is the committed template. Never commit `.env.local`, and never print key values in logs or chat.
@@ -124,7 +127,7 @@ RELEASE_REGION=US
 ```
 npm install
 npm run dev        # http://localhost:3000
-npm test           # vitest (51 tests)
+npm test           # vitest (59 tests)
 npm run lint
 npm run build
 ```

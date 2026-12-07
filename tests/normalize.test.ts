@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeRawgGame, rawgListResult, rawgPoster, type RawgGame } from "@/lib/rawg-normalize";
-import { mergeRefreshed } from "@/lib/server/items";
+import { mergeRefreshed, needsRegion } from "@/lib/server/items";
 import { normalizeMovie, normalizeTv, tmdbListResult, type TmdbMovie, type TmdbTv } from "@/lib/tmdb-normalize";
 
 const TODAY = "2026-11-28";
@@ -42,10 +42,11 @@ describe("normalizeMovie", () => {
     });
   });
 
-  it("respects the region setting", () => {
+  it("respects the region setting and records it", () => {
     expect(normalizeMovie(movie(), "FR", TODAY, NOW)).toMatchObject({
       releaseDate: "2027-05-12",
       releaseLabel: "In theaters (FR)",
+      region: "FR",
     });
   });
 
@@ -54,11 +55,34 @@ describe("normalizeMovie", () => {
     expect(item).toMatchObject({ releaseDate: "2027-06-20", releaseLabel: "Digital release (US)", status: "upcoming" });
   });
 
-  it("falls back to the primary release date when the region has none", () => {
-    expect(normalizeMovie(movie(), "JP", TODAY, NOW)).toMatchObject({
-      releaseDate: "2027-05-01",
-      releaseLabel: "Release date",
+  it("uses the US date as a labelled stand-in when the region has none", () => {
+    expect(normalizeMovie(movie(), "MA", TODAY, NOW)).toMatchObject({
+      releaseDate: "2027-05-07",
+      releaseLabel: "In theaters (US) · no MA date yet",
+      region: "MA",
     });
+  });
+
+  it("ignores a festival premiere: only theatrical or digital dates count as local", () => {
+    const m = movie();
+    m.release_dates!.results.push({
+      iso_3166_1: "MA",
+      release_dates: [{ release_date: "2026-11-26T00:00:00.000Z", type: 1 }],
+    });
+    expect(normalizeMovie(m, "MA", TODAY, NOW).releaseLabel).toBe("In theaters (US) · no MA date yet");
+  });
+
+  it("falls back to the primary release date when neither the region nor the US has one", () => {
+    const onlyFrance = movie({
+      release_dates: {
+        results: [{ iso_3166_1: "FR", release_dates: [{ release_date: "2027-05-12T00:00:00.000Z", type: 3 }] }],
+      },
+    });
+    expect(normalizeMovie(onlyFrance, "MA", TODAY, NOW)).toMatchObject({
+      releaseDate: "2027-05-01",
+      releaseLabel: "Release date · no MA date yet",
+    });
+    expect(normalizeMovie(onlyFrance, "US", TODAY, NOW).releaseLabel).toBe("Release date · no US date yet");
   });
 
   it("is TBA when TMDB has no date at all", () => {
@@ -237,5 +261,26 @@ describe("mergeRefreshed", () => {
     expect(mergeRefreshed(old, base, nowMs).previousReleaseDate).toBe("2027-04-01");
     const stale = { ...old, dateChangedAt: "2026-10-01T00:00:00.000Z" };
     expect(mergeRefreshed(stale, base, nowMs).dateChangedAt).toBeUndefined();
+  });
+
+  it("doesn't call a switch to another country a moved date", () => {
+    const old = { ...base, previousReleaseDate: "2027-04-01", previousPrecision: "day" as const, dateChangedAt: "2026-11-20T00:00:00.000Z" };
+    const inFrance = normalizeMovie(movie(), "FR", TODAY, NOW);
+    const merged = mergeRefreshed(old, inFrance, nowMs);
+    expect(merged).toMatchObject({ releaseDate: "2027-05-12", region: "FR", addedAt: base.addedAt });
+    expect(merged.dateChangedAt).toBeUndefined();
+    expect(merged.previousReleaseDate).toBeUndefined();
+  });
+});
+
+describe("needsRegion", () => {
+  const us = normalizeMovie(movie(), "US", TODAY, NOW);
+  it("flags movies picked for another country, or saved before regions were recorded", () => {
+    expect(needsRegion(us, "US")).toBe(false);
+    expect(needsRegion(us, "MA")).toBe(true);
+    expect(needsRegion({ ...us, region: undefined }, "US")).toBe(true);
+  });
+  it("never flags TV or games", () => {
+    expect(needsRegion(normalizeTv(tv(), TODAY, NOW), "MA")).toBe(false);
   });
 });

@@ -66,10 +66,35 @@ function earliestOfType(entries: TmdbReleaseDate[], type: number): string | null
   return dates[0] ?? null;
 }
 
+/** TMDB's best-kept country data: the stand-in when a country has no dates. */
+export const REFERENCE_REGION = "US";
+
 /**
- * Pick the release a fan in `region` cares about: the wide theatrical date
- * (falling back to limited); once that has passed and a digital release is
- * still ahead, track the digital date instead.
+ * One country's release a fan cares about: the wide theatrical date (falling
+ * back to limited); once that has passed and a digital release is still
+ * ahead, the digital date instead. null when the country has neither.
+ */
+function pickRelease(
+  movie: TmdbMovie,
+  country: string,
+  todayISO: string,
+): { date: string; label: string } | null {
+  const entries =
+    movie.release_dates?.results.find((r) => r.iso_3166_1 === country)?.release_dates ?? [];
+  const theatrical = earliestOfType(entries, 3) ?? earliestOfType(entries, 2);
+  const digital = earliestOfType(entries, 4);
+  if (theatrical && !(theatrical <= todayISO && digital && digital > todayISO)) {
+    return { date: theatrical, label: `In theaters (${country})` };
+  }
+  if (digital) return { date: digital, label: `Digital release (${country})` };
+  return null;
+}
+
+/**
+ * The release for `region`. TMDB lists few local dates outside big markets
+ * (Morocco rarely has any), so then the US date stands in, labelled as such;
+ * TMDB's primary `release_date` is the last resort, since it can come from
+ * one stray country entry.
  */
 export function normalizeMovie(
   movie: TmdbMovie,
@@ -77,23 +102,20 @@ export function normalizeMovie(
   todayISO: string,
   nowISO: string,
 ): ReleaseItem {
-  const entries =
-    movie.release_dates?.results.find((r) => r.iso_3166_1 === region)?.release_dates ?? [];
-  const theatrical = earliestOfType(entries, 3) ?? earliestOfType(entries, 2);
-  const digital = earliestOfType(entries, 4);
-
   let releaseDate: string | null = null;
   let releaseLabel = "Release date not announced";
 
-  if (theatrical && !(theatrical <= todayISO && digital && digital > todayISO)) {
-    releaseDate = theatrical;
-    releaseLabel = `In theaters (${region})`;
-  } else if (digital) {
-    releaseDate = digital;
-    releaseLabel = `Digital release (${region})`;
+  const local = pickRelease(movie, region, todayISO);
+  const standIn = local || region === REFERENCE_REGION ? null : pickRelease(movie, REFERENCE_REGION, todayISO);
+  if (local) {
+    releaseDate = local.date;
+    releaseLabel = local.label;
+  } else if (standIn) {
+    releaseDate = standIn.date;
+    releaseLabel = `${standIn.label} · no ${region} date yet`;
   } else if (dateOnly(movie.release_date)) {
     releaseDate = dateOnly(movie.release_date);
-    releaseLabel = "Release date";
+    releaseLabel = `Release date · no ${region} date yet`;
   }
 
   const precision = releaseDate ? "day" : "tba";
@@ -108,6 +130,7 @@ export function normalizeMovie(
     precision,
     releaseLabel,
     status: statusOn(releaseDate, precision, todayISO),
+    region,
     overview: movie.overview || undefined,
     addedAt: nowISO,
     lastCheckedAt: nowISO,

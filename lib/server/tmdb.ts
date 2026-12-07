@@ -10,7 +10,7 @@ import {
 } from "../tmdb-normalize";
 import type { ReleaseItem, SearchResult } from "../types";
 import { cached, HOUR } from "./cache";
-import { region, tmdbToken } from "./env";
+import { tmdbToken } from "./env";
 import { UpstreamError } from "./errors";
 
 const BASE = "https://api.themoviedb.org/3";
@@ -45,7 +45,8 @@ export async function searchTmdb(query: string, type: "all" | "movie" | "tv"): P
     .map(({ r, t }) => tmdbListResult(r, t, today));
 }
 
-export async function getMovie(id: string, fresh = false): Promise<ReleaseItem> {
+/** Movie details carry every country's dates, so one cached response serves any region. */
+export async function getMovie(id: string, region: string, fresh = false): Promise<ReleaseItem> {
   const movie = await cached(
     `tmdb:movie:${id}`,
     12 * HOUR,
@@ -53,7 +54,7 @@ export async function getMovie(id: string, fresh = false): Promise<ReleaseItem> 
     fresh,
   );
   const now = new Date();
-  return normalizeMovie(movie, region(), toLocalISODate(now), now.toISOString());
+  return normalizeMovie(movie, region, toLocalISODate(now), now.toISOString());
 }
 
 export async function getTv(id: string, fresh = false): Promise<ReleaseItem> {
@@ -62,12 +63,18 @@ export async function getTv(id: string, fresh = false): Promise<ReleaseItem> {
   return normalizeTv(tv, toLocalISODate(now), now.toISOString());
 }
 
-export async function discoverMovies(): Promise<SearchResult[]> {
+/**
+ * Popular movies opening in theaters in `region`. TMDB lists few local dates
+ * for smaller markets (Morocco often has none), so when the region comes back
+ * empty this falls back to worldwide upcoming releases and says so.
+ */
+export async function discoverMovies(
+  region: string,
+): Promise<{ results: SearchResult[]; worldwide: boolean }> {
   const today = toLocalISODate(new Date());
-  const r = region();
-  const data = await cached(`tmdb:discover:movie:${r}:${today}`, 6 * HOUR, () =>
+  const local = await cached(`tmdb:discover:movie:${region}:${today}`, 6 * HOUR, () =>
     tmdbGet<{ results: TmdbListItem[] }>("/discover/movie", {
-      region: r,
+      region,
       "primary_release_date.gte": today,
       "release_date.gte": today,
       with_release_type: "2|3",
@@ -75,7 +82,17 @@ export async function discoverMovies(): Promise<SearchResult[]> {
       include_adult: "false",
     }),
   );
-  return data.results.map((m) => tmdbListResult(m, "movie", today));
+  if (local.results.length) {
+    return { results: local.results.map((m) => tmdbListResult(m, "movie", today)), worldwide: false };
+  }
+  const world = await cached(`tmdb:discover:movie:world:${today}`, 6 * HOUR, () =>
+    tmdbGet<{ results: TmdbListItem[] }>("/discover/movie", {
+      "primary_release_date.gte": today,
+      sort_by: "popularity.desc",
+      include_adult: "false",
+    }),
+  );
+  return { results: world.results.map((m) => tmdbListResult(m, "movie", today)), worldwide: true };
 }
 
 export async function discoverTv(): Promise<SearchResult[]> {

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { errorResponse } from "@/lib/server/errors";
 import { discoverGames } from "@/lib/server/rawg";
+import { currentRegion } from "@/lib/server/region";
 import { discoverMovies, discoverTv } from "@/lib/server/tmdb";
 
 /** Upcoming titles for the Discover tab: ?type=movie|tv|game */
@@ -9,7 +10,7 @@ export async function GET(req: NextRequest) {
   try {
     switch (type) {
       case "movie":
-        return Response.json({ results: await discoverMovies() });
+        return Response.json(await discoverMovies(await currentRegion()));
       case "tv":
         return Response.json({ results: await discoverTv() });
       case "game":

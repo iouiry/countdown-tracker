@@ -7,6 +7,7 @@ import { HORIZON_ORDER, HORIZON_TITLES, horizonOf, sortValue, type Horizon } fro
 import type { KeyStatus, MediaType, ReleaseItem } from "@/lib/types";
 import { GroupHeading, TypeIcon } from "./bits";
 import { NextUpHero } from "./NextUpHero";
+import { REGION_EVENT, type RegionChange } from "./RegionPicker";
 import { ReleaseCard } from "./ReleaseCard";
 import { SearchPanel } from "./SearchPanel";
 import { SetupNotice } from "./SetupNotice";
@@ -62,6 +63,17 @@ export function Watchlist() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // The header's country picker re-picked movie dates: show them.
+  useEffect(() => {
+    const onRegion = (e: Event) => {
+      const { region, items } = (e as CustomEvent<RegionChange>).detail;
+      setItems(items);
+      setStatus((s) => (s ? { ...s, region } : s));
+    };
+    window.addEventListener(REGION_EVENT, onRegion);
+    return () => window.removeEventListener(REGION_EVENT, onRegion);
   }, []);
 
   const watchKeys = useMemo(() => new Set((items ?? []).map((i) => i.key)), [items]);

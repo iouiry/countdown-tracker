@@ -7,6 +7,7 @@ import type { MediaType, ReleaseItem, SearchResult } from "@/lib/types";
 import { AddButton } from "./AddButton";
 import { Poster, TypeIcon } from "./bits";
 import { RelativeDate } from "./Countdown";
+import { REGION_EVENT, type RegionChange } from "./RegionPicker";
 
 const TABS: { value: MediaType; label: string; blurb: string }[] = [
   { value: "movie", label: "Movies", blurb: "Popular movies opening in theaters soon." },
@@ -14,7 +15,7 @@ const TABS: { value: MediaType; label: string; blurb: string }[] = [
   { value: "game", label: "Games", blurb: "The most anticipated games of the next 12 months." },
 ];
 
-type TabState = { results: SearchResult[] } | { error: string };
+type TabState = { results: SearchResult[]; worldwide?: boolean } | { error: string };
 
 export function Discover() {
   const [tab, setTab] = useState<MediaType>("movie");
@@ -23,13 +24,20 @@ export function Discover() {
 
   useEffect(() => {
     api.watchlist().then(setItems, () => undefined);
+    // New country: movie dates differ, so drop loaded lists and refetch.
+    const onRegion = (e: Event) => {
+      setItems((e as CustomEvent<RegionChange>).detail.items);
+      setData({});
+    };
+    window.addEventListener(REGION_EVENT, onRegion);
+    return () => window.removeEventListener(REGION_EVENT, onRegion);
   }, []);
 
   useEffect(() => {
     if (data[tab]) return;
     let cancelled = false;
     api.discover(tab).then(
-      (results) => !cancelled && setData((d) => ({ ...d, [tab]: { results } })),
+      (r) => !cancelled && setData((d) => ({ ...d, [tab]: { results: r.results, worldwide: r.worldwide } })),
       (e) => !cancelled && setData((d) => ({ ...d, [tab]: { error: errorMessage(e) } })),
     );
     return () => {
@@ -55,7 +63,11 @@ export function Discover() {
           <h1 className="headline text-6xl sm:text-8xl">
             Coming up next<span className="text-accent">.</span>
           </h1>
-          <p className="text-muted mt-3 text-lg">{active.blurb}</p>
+          <p className="text-muted mt-3 text-lg">
+            {current && "worldwide" in current && current.worldwide
+              ? "TMDB lists no upcoming theatrical dates for your country yet, so these are popular upcoming movies worldwide."
+              : active.blurb}
+          </p>
         </div>
         <div className="flex gap-1 bg-ink p-1" role="tablist" aria-label="Category">
           {TABS.map((t) => (

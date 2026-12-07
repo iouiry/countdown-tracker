@@ -20,6 +20,8 @@ export interface ReleaseItem {
   /** What the date refers to, e.g. "In theaters (US)", "Season 3 premiere", "PS5, PC". */
   releaseLabel: string;
   status: ReleaseStatus;
+  /** Movies only: the country (ISO 3166-1) the date was picked for. */
+  region?: string;
   overview?: string;
   addedAt: string; // ISO timestamp
   lastCheckedAt: string; // ISO timestamp

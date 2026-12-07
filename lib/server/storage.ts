@@ -10,6 +10,12 @@ import type { ReleaseItem } from "../types";
 
 const DIR = path.join(process.cwd(), "data");
 const FILE = path.join(DIR, "watchlist.json");
+const SETTINGS_FILE = path.join(DIR, "settings.json");
+
+export interface Settings {
+  /** Country for movie release dates (ISO 3166-1). Unset = RELEASE_REGION. */
+  region?: string;
+}
 
 export async function readWatchlist(): Promise<ReleaseItem[]> {
   let raw: string;
@@ -24,11 +30,29 @@ export async function readWatchlist(): Promise<ReleaseItem[]> {
   return Array.isArray(parsed.items) ? parsed.items : [];
 }
 
-async function writeWatchlist(items: ReleaseItem[]): Promise<void> {
+async function writeJson(file: string, data: unknown): Promise<void> {
   await fs.mkdir(DIR, { recursive: true });
-  const tmp = `${FILE}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify({ version: 1, items }, null, 2), "utf8");
-  await fs.rename(tmp, FILE);
+  const tmp = `${file}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
+  await fs.rename(tmp, file);
+}
+
+const writeWatchlist = (items: ReleaseItem[]) => writeJson(FILE, { version: 1, items });
+
+export async function readSettings(): Promise<Settings> {
+  let raw: string;
+  try {
+    raw = await fs.readFile(SETTINGS_FILE, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return {};
+    throw e;
+  }
+  const parsed = JSON.parse(raw) as Settings | null;
+  return parsed && typeof parsed === "object" ? parsed : {};
+}
+
+export async function writeSettings(settings: Settings): Promise<void> {
+  await writeJson(SETTINGS_FILE, settings);
 }
 
 const g = globalThis as typeof globalThis & { __watchlistQueue?: Promise<unknown> };

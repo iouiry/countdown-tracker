@@ -49,8 +49,12 @@ export const api = {
       { signal },
     ),
 
-  discover: async (type: MediaType) =>
-    (await call<{ results: SearchResult[] }>(`/api/discover?type=${type}`)).results,
+  /** `worldwide`: no local dates for the chosen country, so these are worldwide releases. */
+  discover: (type: MediaType) =>
+    call<{ results: SearchResult[]; worldwide?: boolean }>(`/api/discover?type=${type}`),
+
+  setRegion: (region: string) =>
+    call<RefreshResult & { region: string }>("/api/region", jsonBody({ region })),
 };
 
 export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));

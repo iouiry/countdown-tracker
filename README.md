@@ -5,6 +5,7 @@ Live release countdowns for the movies, TV shows and games you're waiting for. S
 - One search across movies, TV and games
 - Live `Xd Xh Xm Xs` countdowns to local midnight on release day
 - Honest dates: "Q3 2027" or "TBA" when that's all that's known, never a made-up countdown
+- Movie dates for your country: pick it from the "Dates for" menu (US, Morocco, France…)
 - Discover tab with upcoming movies, returning shows and anticipated games
 - Release dates re-checked every 12 hours, with changed dates highlighted
 
@@ -35,7 +36,7 @@ Live release countdowns for the movies, TV shows and games you're waiting for. S
    - `TMDB_TOKEN` (movies and TV): create an account on [themoviedb.org](https://www.themoviedb.org), then go to Settings → API and copy the **API Read Access Token**.
    - `RAWG_API_KEY` (games): [rawg.io/apidocs](https://rawg.io/apidocs) → **Get API key**. The free tier is for personal use.
    - `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` (optional, game box art): register an app at [dev.twitch.tv/console](https://dev.twitch.tv/console) (Client Type: Confidential). Without these, games show wide screenshots instead of covers.
-   - `RELEASE_REGION`: your country code for movie release dates (US, GB, FR…).
+   - `RELEASE_REGION`: the default country for movie release dates (US, GB, FR…). You can switch it any time from the "Dates for" menu in the app.
 
    `.env.local` is gitignored. Never commit it or share your keys.
 
@@ -53,7 +54,9 @@ Live release countdowns for the movies, TV shows and games you're waiting for. S
 - `npm test`: unit tests for date math and API normalization.
 - `npm run lint`, `npm run build`.
 
-Your watchlist is saved locally in `data/watchlist.json` (gitignored), so every copy of the app has its own list.
+Your watchlist and chosen country are saved locally in `data/` (gitignored), so every copy of the app has its own list.
+
+TMDB doesn't list local dates for every country. When your country has none for a movie, the app shows the US date and says so ("In theaters (US) · no MA date yet") rather than guessing.
 
 ## Credits
 

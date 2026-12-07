@@ -3,16 +3,23 @@ import type { MediaType, ReleaseItem, SourceError } from "../types";
 import { toSourceError } from "./errors";
 import { getGame } from "./rawg";
 import { readWatchlist, updateWatchlist } from "./storage";
+import { currentRegion } from "./region";
 import { getMovie, getTv } from "./tmdb";
 
 export const REFRESH_AFTER_MS = 12 * 3_600_000;
 /** How long a "date moved" highlight stays visible. */
 const CHANGE_HIGHLIGHT_MS = 14 * 86_400_000;
 
-export function fetchItem(type: MediaType, sourceId: string, fresh = false): Promise<ReleaseItem> {
+/** `region` = country for movie dates (see currentRegion()). */
+export function fetchItem(
+  type: MediaType,
+  sourceId: string,
+  region: string,
+  fresh = false,
+): Promise<ReleaseItem> {
   switch (type) {
     case "movie":
-      return getMovie(sourceId, fresh);
+      return getMovie(sourceId, region, fresh);
     case "tv":
       return getTv(sourceId, fresh);
     case "game":
@@ -20,9 +27,18 @@ export function fetchItem(type: MediaType, sourceId: string, fresh = false): Pro
   }
 }
 
-/** Carry over user/meta fields and record a date change, if any. */
+/** A movie whose date was picked for a different country than `region`. */
+export const needsRegion = (item: ReleaseItem, region: string) =>
+  item.type === "movie" && item.region !== region;
+
+/**
+ * Carry over user/meta fields and record a date change, if any. A movie
+ * re-picked for another country is not a "date moved": its old date belonged
+ * to a different country, so no change is recorded and old markers go.
+ */
 export function mergeRefreshed(old: ReleaseItem, fresh: ReleaseItem, nowMs: number): ReleaseItem {
   const merged: ReleaseItem = { ...fresh, addedAt: old.addedAt };
+  if (old.type === "movie" && old.region !== fresh.region) return merged;
   const moved = old.releaseDate !== fresh.releaseDate || old.precision !== fresh.precision;
   if (moved) {
     merged.previousReleaseDate = old.releaseDate;
@@ -43,20 +59,26 @@ export interface RefreshResult {
   errors: (SourceError & { key: string; title: string })[];
 }
 
-/** Re-fetch watchlist items older than 12h (or all, with force). */
+/**
+ * Re-fetch watchlist items older than 12h (or all, with force). Movies picked
+ * for another country are re-picked for the current one too, from cached
+ * details when possible (those keep their lastCheckedAt).
+ */
 export async function refreshWatchlist(force: boolean): Promise<RefreshResult> {
   const nowMs = Date.now();
+  const region = await currentRegion();
   const current = await readWatchlist();
-  const stale = current.filter(
-    (i) => force || nowMs - Date.parse(i.lastCheckedAt) > REFRESH_AFTER_MS,
-  );
+  const isOld = (i: ReleaseItem) => force || nowMs - Date.parse(i.lastCheckedAt) > REFRESH_AFTER_MS;
+  const stale = current.filter((i) => isOld(i) || needsRegion(i, region));
 
   const fresh = new Map<string, ReleaseItem>();
   const errors: RefreshResult["errors"] = [];
   // Sequential on purpose: gentle on TMDB, and RAWG has a monthly request quota.
   for (const item of stale) {
     try {
-      fresh.set(item.key, await fetchItem(item.type, item.sourceId, true));
+      const recheck = isOld(item);
+      const f = await fetchItem(item.type, item.sourceId, region, recheck);
+      fresh.set(item.key, recheck ? f : { ...f, lastCheckedAt: item.lastCheckedAt });
     } catch (e) {
       errors.push({ ...toSourceError(item.source, e), key: item.key, title: item.title });
     }
