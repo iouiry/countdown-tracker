@@ -8,6 +8,7 @@ import {
   periodEnd,
   sortValue,
   statusOn,
+  waitProgress,
 } from "@/lib/dates";
 
 describe("timezone setup", () => {
@@ -149,5 +150,28 @@ describe("sortValue", () => {
       "2027-03-01/month",
       "null/tba",
     ]);
+  });
+});
+
+describe("waitProgress", () => {
+  const start = new Date(2027, 0, 1).getTime();
+  const target = new Date(2027, 0, 11); // a 10-day wait
+
+  it("is the share of the wait already behind you", () => {
+    expect(waitProgress(start, target, start)).toBe(0);
+    expect(waitProgress(start, target, new Date(2027, 0, 6).getTime())).toBeCloseTo(0.5);
+  });
+
+  it("is clamped to 0..1", () => {
+    expect(waitProgress(start, target, start - 1000)).toBe(0);
+    expect(waitProgress(start, target, target.getTime() + 1000)).toBe(1);
+  });
+
+  it("is 1 when the title was added after (or at) its release instant", () => {
+    expect(waitProgress(target.getTime(), target, target.getTime())).toBe(1);
+  });
+
+  it("is 0 when the start time can't be read", () => {
+    expect(waitProgress(Number.NaN, target, start)).toBe(0);
   });
 });

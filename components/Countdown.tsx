@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { countdownParts, formatRelease } from "@/lib/dates";
+import { countdownParts, formatRelease, waitProgress } from "@/lib/dates";
 import type { DatePrecision } from "@/lib/types";
 import { useNow } from "./useNow";
 
@@ -9,22 +9,27 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const DAY_MS = 86_400_000;
 
 /**
- * Film-leader dial on the red hero block: navy rings and crosshair, a gold
- * sweep that empties once a minute, and a navy centre with the gold day count.
+ * Film-leader dial on the red hero block: navy rings and crosshair, a navy
+ * centre with the gold day count, and a gold arc showing how much of the wait
+ * has passed since the title was added (`startMs`). The arc moves too slowly
+ * to notice; nothing on the dial ticks.
  */
-export function FilmLeader({ target }: { target: Date }) {
+export function FilmLeader({ target, startMs }: { target: Date; startMs: number }) {
   const now = useNow();
   const box = "relative aspect-square w-52 sm:w-64 shrink-0";
   if (now === null) return <div className={box} />;
   const p = countdownParts(target, now);
   const done = p.totalMs === 0;
-  const sweep = done ? 360 : (p.seconds / 60) * 360;
+  const progress = done ? 1 : waitProgress(startMs, target, now);
+  const sweep = progress * 360;
+  const pct = Math.floor(progress * 100);
   const digits = String(p.days).length;
   return (
     <div
       className={`spin-in @container ${box}`}
       role="timer"
-      aria-label={done ? "Out now" : `${p.days} days, ${p.hours} hours, ${p.minutes} minutes to go`}
+      aria-label={done ? "Out now" : `${p.days} days, ${p.hours} hours, ${p.minutes} minutes to go, ${pct}% of the wait done`}
+      title={done ? undefined : `${pct}% of the wait done since you added it`}
     >
       <div className="leader-sweep absolute inset-[5%] rounded-full" style={{ "--sweep": `${sweep}deg` } as React.CSSProperties} />
       <div aria-hidden className="absolute inset-0 rounded-full border-2 border-paper-rule" />
@@ -44,6 +49,18 @@ export function FilmLeader({ target }: { target: Date }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** "62% of the wait done" under the dial, so the arc explains itself. */
+export function WaitCaption({ target, startMs }: { target: Date; startMs: number }) {
+  const now = useNow();
+  if (now === null || countdownParts(target, now).totalMs === 0) return null;
+  const pct = Math.floor(waitProgress(startMs, target, now) * 100);
+  return (
+    <p className="text-xs font-bold uppercase tracking-widest text-paper-muted" aria-hidden>
+      {pct}% of the wait done
+    </p>
   );
 }
 

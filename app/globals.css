@@ -112,17 +112,16 @@ body {
 
 /* ---------- Film leader dial ---------- */
 
-/* Registered so the sweep angle can transition smoothly between ticks. */
+/* The arc's angle, set inline from waitProgress(). Registered so it can animate on load. */
 @property --sweep {
   syntax: "<angle>";
   inherits: false;
   initial-value: 0deg;
 }
 
-/* Gold, because the dial sits on the red hero block. */
+/* Gold, because the dial sits on the red hero block. Static: no per-second motion. */
 .leader-sweep {
   background: conic-gradient(var(--ink) var(--sweep), transparent var(--sweep));
-  transition: --sweep 950ms linear;
 }
 
 /* ---------- Motion: one load sequence ---------- */

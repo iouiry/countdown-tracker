@@ -3,7 +3,7 @@
 import { formatRelease, localMidnight } from "@/lib/dates";
 import type { ReleaseItem } from "@/lib/types";
 import { Poster, TypeMark } from "./bits";
-import { FilmLeader, HeroClock } from "./Countdown";
+import { FilmLeader, HeroClock, WaitCaption } from "./Countdown";
 import { DateMovedNote } from "./ReleaseCard";
 
 /**
@@ -18,8 +18,9 @@ export function NextUpHero({ item, onRemove }: { item: ReleaseItem; onRemove: (i
     <section aria-label="Next up" className="relative mt-2 lg:mt-10">
       <div className="relative overflow-hidden bg-accent text-paper">
         <div className="relative grid gap-8 p-6 sm:p-10 md:grid-cols-[auto_1fr] items-center lg:pr-56">
-          <div className="justify-self-center md:justify-self-start">
-            <FilmLeader target={target} />
+          <div className="justify-self-center md:justify-self-start flex flex-col items-center gap-3">
+            <FilmLeader target={target} startMs={Date.parse(item.addedAt)} />
+            <WaitCaption target={target} startMs={Date.parse(item.addedAt)} />
           </div>
           <div className="min-w-0 flex flex-col gap-5">
             <div>

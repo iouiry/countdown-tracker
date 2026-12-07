@@ -71,6 +71,18 @@ export function countdownParts(target: Date, now: number): CountdownParts {
   };
 }
 
+/**
+ * Share of the wait already behind you, 0..1: from `startMs` (when the title
+ * was added) to the release instant. 1 if it was added at or after release,
+ * 0 if the start can't be read.
+ */
+export function waitProgress(startMs: number, target: Date, now: number): number {
+  if (!Number.isFinite(startMs)) return 0;
+  const span = target.getTime() - startMs;
+  if (span <= 0) return 1;
+  return Math.min(1, Math.max(0, (now - startMs) / span));
+}
+
 /** Human label for a release date at its precision. */
 export function formatRelease(
   dateStr: string | null,
