@@ -1,7 +1,13 @@
 import "server-only";
 import { toLocalISODate } from "../dates";
 import { normalizeRawgGame, rawgListResult, type RawgGame } from "../rawg-normalize";
-import type { ReleaseItem, SearchResult } from "../types";
+import {
+  normalizeRawgDetails,
+  type RawgDetailsGame,
+  type RawgMovie,
+  type RawgStoreLink,
+} from "../details-normalize";
+import type { ItemDetails, ReleaseItem, SearchResult } from "../types";
 import { cached, HOUR } from "./cache";
 import { rawgKey } from "./env";
 import { UpstreamError } from "./errors";
@@ -69,4 +75,17 @@ export async function discoverGames(): Promise<SearchResult[]> {
     }),
   );
   return withIgdbCovers(data.results.map((g) => ({ item: rawgListResult(g, today), query: coverQuery(g) })));
+}
+
+/**
+ * For the details panel: the game (shared with getGame's cache), its store
+ * links and RAWG's trailer clips. Three requests on a cold cache, then 12h.
+ */
+export async function rawgDetails(id: string): Promise<ItemDetails> {
+  const [game, movies, stores] = await Promise.all([
+    cached(`rawg:game:${id}`, 12 * HOUR, () => rawgGet<RawgGame>(`/games/${id}`)) as Promise<RawgDetailsGame>,
+    cached(`rawg:movies:${id}`, 12 * HOUR, () => rawgGet<{ results: RawgMovie[] }>(`/games/${id}/movies`)),
+    cached(`rawg:stores:${id}`, 12 * HOUR, () => rawgGet<{ results: RawgStoreLink[] }>(`/games/${id}/stores`)),
+  ]);
+  return normalizeRawgDetails(game, movies.results ?? [], stores.results ?? []);
 }

@@ -3,6 +3,7 @@
 import { formatRelease, localMidnight } from "@/lib/dates";
 import type { ReleaseItem } from "@/lib/types";
 import { Poster, TypeMark } from "./bits";
+import { openDetails } from "./DetailsPanel";
 import { HeroScene } from "./HeroScene";
 import { FilmLeader, HeroClock, WaitCaption } from "./Countdown";
 import { DateMovedNote, PinIcon } from "./ReleaseCard";
@@ -68,7 +69,11 @@ export function NextUpHero({
                 {pinned && <PinIcon className="size-3.5 -mr-1.5" />}
                 {pinned ? "Pinned" : "Next up"}
               </p>
-              <h2 className="headline text-5xl sm:text-7xl mt-3 text-balance">{item.title}</h2>
+              <h2 className="headline text-5xl sm:text-7xl mt-3 text-balance">
+                <button type="button" onClick={() => openDetails(item)} className="text-left hover:underline decoration-4 underline-offset-8">
+                  {item.title}
+                </button>
+              </h2>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <TypeMark type={item.type} tone="paper" />
                 <span className="text-paper-muted">{item.releaseLabel}</span>
@@ -83,6 +88,17 @@ export function NextUpHero({
         </div>
         {/* The hero item isn't repeated in the list below, so it needs its own controls. */}
         <div className="absolute bottom-4 right-4 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => openDetails(item)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-paper-muted hover:bg-paper hover:text-ink"
+            aria-label={`${item.title}: details and trailer`}
+          >
+            <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+              <path d="M4.5 2.5v11l9-5.5z" fill="currentColor" />
+            </svg>
+            Trailer &amp; details
+          </button>
           {pinned && (
             <button
               type="button"
@@ -108,13 +124,19 @@ export function NextUpHero({
           </button>
         </div>
       </div>
-      <div className="hidden lg:block absolute right-10 -top-8 rotate-3 rise" style={{ "--i": 0 } as React.CSSProperties}>
+      <button
+        type="button"
+        onClick={() => openDetails(item)}
+        aria-label={`${item.title}: details and trailer`}
+        className="hidden lg:block absolute right-10 -top-8 rotate-3 rise cursor-pointer transition-transform hover:rotate-1 hover:-translate-y-1"
+        style={{ "--i": 0 } as React.CSSProperties}
+      >
         <Poster
           src={item.posterUrl}
           title={item.title}
           className="w-40 h-60 rounded-sm ring-4 ring-ink shadow-[10px_10px_0_var(--paper)]"
         />
-      </div>
+      </button>
     </section>
   );
 }

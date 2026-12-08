@@ -71,3 +71,59 @@ export function itemKey(type: MediaType, source: Source, sourceId: string | numb
 export function sourceFor(type: MediaType): Source {
   return type === "game" ? "rawg" : "tmdb";
 }
+
+/** A video the details panel can play. */
+export type Trailer =
+  | { kind: "youtube"; youtubeKey: string; name: string }
+  | { kind: "file"; url: string; posterUrl: string | null; name: string };
+
+export interface WatchProvider {
+  name: string;
+  logoUrl: string | null;
+}
+
+/** Where a movie or show can be watched in one country (TMDB, data by JustWatch). */
+export interface WatchOptions {
+  region: string;
+  /** TMDB's page for the title's watch options in that country. */
+  link: string | null;
+  stream: WatchProvider[];
+  free: WatchProvider[];
+  rent: WatchProvider[];
+  buy: WatchProvider[];
+}
+
+export interface CastMember {
+  name: string;
+  character: string | null;
+  photoUrl: string | null;
+}
+
+/** Everything the details panel shows beyond the watchlist item itself. */
+export interface ItemDetails {
+  key: string;
+  type: MediaType;
+  title: string;
+  tagline: string | null;
+  overview: string | null;
+  genres: string[];
+  /** Movies: runtime; TV: typical episode length. */
+  runtimeMinutes: number | null;
+  /** "Directed by", "Created by", "Developer", "Publisher", each with names. */
+  credits: { label: string; names: string[] }[];
+  cast: CastMember[];
+  trailer: Trailer | null;
+  /** A YouTube search for more trailers (always set, so games without one still get a way to watch). */
+  trailerSearchUrl: string;
+  /** Movies and TV: streaming / rent / buy in the chosen country (null = none listed). */
+  watch: WatchOptions | null;
+  /** Movies and TV: the country the watch options are for. */
+  region: string | null;
+  /** TV: the networks it airs on, e.g. HBO. */
+  networks: string[];
+  /** Games: where to buy it. */
+  stores: { name: string; url: string }[];
+  homepage: string | null;
+  /** The title's page on TMDB or RAWG. */
+  sourceUrl: string;
+}

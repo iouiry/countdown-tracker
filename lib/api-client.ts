@@ -1,5 +1,5 @@
 import type { RefreshResult } from "./server/items";
-import type { KeyStatus, MediaType, ReleaseItem, SearchResult, SourceError } from "./types";
+import type { ItemDetails, KeyStatus, MediaType, ReleaseItem, SearchResult, SourceError } from "./types";
 
 /** Browser-side helpers. Components only ever talk to /api/*. */
 
@@ -52,6 +52,10 @@ export const api = {
   /** `worldwide`: no local dates for the chosen country, so these are worldwide releases. */
   discover: (type: MediaType) =>
     call<{ results: SearchResult[]; worldwide?: boolean }>(`/api/discover?type=${type}`),
+
+  /** Trailer, credits, where to watch: for the details panel. */
+  details: async (key: string) =>
+    (await call<{ details: ItemDetails }>(`/api/details?key=${encodeURIComponent(key)}`)).details,
 
   /** Pin a title to the Next Up block; null unpins (back to the soonest). */
   setPin: (key: string | null) => call<{ pinnedKey: string | null }>("/api/pin", jsonBody({ key })),

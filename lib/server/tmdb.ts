@@ -8,7 +8,8 @@ import {
   type TmdbMovie,
   type TmdbTv,
 } from "../tmdb-normalize";
-import type { ReleaseItem, SearchResult } from "../types";
+import { normalizeTmdbDetails, type TmdbDetailsResponse } from "../details-normalize";
+import type { ItemDetails, ReleaseItem, SearchResult } from "../types";
 import { cached, HOUR } from "./cache";
 import { tmdbToken } from "./env";
 import { UpstreamError } from "./errors";
@@ -105,4 +106,17 @@ export async function discoverTv(): Promise<SearchResult[]> {
     }),
   );
   return data.results.map((t) => tmdbListResult(t, "tv", today));
+}
+
+/**
+ * For the details panel: trailers, credits and watch providers in one call.
+ * Cached apart from getMovie/getTv so refreshes stay light; providers are
+ * per country, so one response serves any region.
+ */
+export async function tmdbDetails(type: "movie" | "tv", id: string, region: string): Promise<ItemDetails> {
+  const credits = type === "tv" ? "aggregate_credits" : "credits";
+  const r = await cached(`tmdb:details:${type}:${id}`, 12 * HOUR, () =>
+    tmdbGet<TmdbDetailsResponse>(`/${type}/${id}`, { append_to_response: `videos,${credits},watch/providers` }),
+  );
+  return normalizeTmdbDetails(r, type, region);
 }

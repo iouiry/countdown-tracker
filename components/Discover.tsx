@@ -1,5 +1,6 @@
 "use client";
 
+import { openDetails } from "./DetailsPanel";
 import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
 import { formatRelease } from "@/lib/dates";
@@ -101,11 +102,13 @@ export function Discover() {
           {current.results.map((r, i) => (
             <li key={r.key} className="rise group flex flex-col gap-3" style={{ "--i": Math.min(i, 15) } as React.CSSProperties}>
               <div className="relative">
-                <Poster
-                  src={r.posterUrl}
-                  title={r.title}
-                  className="w-full aspect-[2/3] rounded-sm transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
-                />
+                <button type="button" onClick={() => openDetails(r)} className="block w-full cursor-pointer" aria-label={`${r.title}: details and trailer`}>
+                  <Poster
+                    src={r.posterUrl}
+                    title={r.title}
+                    className="w-full aspect-[2/3] rounded-sm transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
+                  />
+                </button>
                 {/* Red date sticker with a gold offset shadow, slapped over the poster's bottom edge. */}
                 <span className="absolute -bottom-3 left-2 -rotate-2 bg-accent px-2.5 py-1 text-paper numerals text-xl leading-none shadow-[3px_3px_0_var(--ink)]">
                   <RelativeDate date={r.releaseDate} precision={r.precision} />
@@ -113,7 +116,9 @@ export function Discover() {
               </div>
               <div className="min-w-0 mt-2">
                 <p className="font-bold leading-snug line-clamp-2 text-ink" title={r.title}>
-                  {r.title}
+                  <button type="button" onClick={() => openDetails(r)} className="text-left hover:text-accent">
+                    {r.title}
+                  </button>
                 </p>
                 <p className="text-sm text-faint mt-0.5">{formatRelease(r.releaseDate, r.precision)}</p>
               </div>

@@ -4,6 +4,7 @@ import { countdownParts, countdownTarget, formatRelease, parseISODate } from "@/
 import type { ReleaseItem } from "@/lib/types";
 import { Poster, TypeIcon } from "./bits";
 import { HmsCountdown } from "./Countdown";
+import { openDetails } from "./DetailsPanel";
 import { useNow } from "./useNow";
 
 export function DateMovedNote({ item, tone = "ink" }: { item: ReleaseItem; tone?: "ink" | "paper" }) {
@@ -96,11 +97,18 @@ export function ReleaseCard({
       style={{ "--i": Math.min(index, 15) } as React.CSSProperties}
     >
       <div className="relative">
-        <Poster
-          src={item.posterUrl}
-          title={item.title}
-          className="w-full aspect-[2/3] rounded-sm transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
-        />
+        <button
+          type="button"
+          onClick={() => openDetails(item)}
+          className="block w-full cursor-pointer"
+          aria-label={`${item.title}: details and trailer`}
+        >
+          <Poster
+            src={item.posterUrl}
+            title={item.title}
+            className="w-full aspect-[2/3] rounded-sm transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
+          />
+        </button>
         <Sticker item={item} />
         {onPin && (
           <button
@@ -127,7 +135,9 @@ export function ReleaseCard({
       </div>
       <div className="min-w-0 mt-2 flex flex-col gap-1">
         <h3 className="font-bold leading-snug line-clamp-2 text-ink" title={item.title}>
-          {item.title}
+          <button type="button" onClick={() => openDetails(item)} className="text-left hover:text-accent">
+            {item.title}
+          </button>
         </h3>
         <div className="flex items-start gap-2 min-w-0">
           <TypeIcon type={item.type} className="size-4 mt-0.5 shrink-0 text-accent" />

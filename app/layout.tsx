@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Albert_Sans, Archivo } from "next/font/google";
 import Link from "next/link";
+import { DetailsHost } from "@/components/DetailsPanel";
 import { NavLinks } from "@/components/NavLinks";
 import { RegionPicker } from "@/components/RegionPicker";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl px-4 sm:px-8 flex-1">{children}</main>
+        <DetailsHost />
         <footer className="mx-auto w-full max-w-6xl px-4 sm:px-8 py-12">
           <div className="border-t-2 border-ink pt-4 text-sm text-faint">
             <p className="max-w-3xl">
