@@ -26,11 +26,16 @@
 |---|---|
 | ⏱️ **Live countdowns** | Every title ticks down in days, hours, minutes and seconds, to midnight on release day in *your* timezone. |
 | 🔍 **One search for everything** | Movies, TV and games from a single search bar. Add anything with one click. |
-| 🎯 **Next up, front and centre** | The closest release gets a giant red hero card with a dial showing how much of the wait you've already survived. |
+| 🎯 **Next up, front and centre** | The closest release gets a giant hero card, split along a curve: red on one side, the title's artwork on the other with an animated effect that fits its mood (embers, snow, rain, stars, magic or dust). A dial shows how much of the wait you've already survived. |
+| 📌 **Pin your favourite** | Want a different title up top? Pin it to the Next Up card, and unpin it whenever you like. |
+| 🎞️ **Trailer and details** | Click any poster or title for a panel with the story, cast, crew and the trailer, which plays right inside the app. |
+| 📺 **Where to watch** | The same panel lists the streaming, rental and purchase options in your country (via JustWatch), or the stores that sell a game. |
+| 🏷️ **Tags** | Label titles with tags like "Cinema", "Watch with friends" or "Pre-order", or your own, and filter your list by them. |
 | 🌍 **Dates for your country** | Pick your country from the "Dates for" menu. Movies use local theater dates, and if a country has none yet the app tells you whose date it's showing. |
 | 🗓️ **Honest dates** | "Q3 2027", "2027" or "TBA" when that's all anyone knows. Never a fake countdown. |
 | 🔔 **Date-change alerts** | Release dates move all the time. The app re-checks every 12 hours and flags anything that slipped. |
-| ✨ **Discover** | Browse popular upcoming movies, new series and the most anticipated games, and add them straight to your list. |
+| ✨ **Discover** | Browse popular upcoming movies, new series and the most anticipated games, add them straight to your list, and press **Load more** to keep going. |
+| 🌗 **Dark or light** | Dark by default, with a light mode one click away in the header. It follows your system setting until you choose. |
 | 📱 **Works on your phone** | The same poster wall, two titles per row. |
 
 <br>
@@ -119,7 +124,8 @@ Open **http://localhost:3000** and start adding titles. 🍿
 
 - **Next.js 16** (App Router) + **React 19** + **TypeScript**, styled with **Tailwind CSS v4**.
 - **Your keys stay on your machine.** Every API call goes through the app's own server routes, so keys never reach the browser.
-- **Your list stays on your machine too.** The watchlist and settings live in `data/` (gitignored), so every copy of the app has its own list.
+- **Your list stays on your machine too.** The watchlist, tags, chosen country and pinned title live in `data/` (gitignored), so every copy of the app has its own list.
+- **Trailers load only when you press play.** Until then the panel shows a thumbnail; the player comes from youtube-nocookie.com.
 - **Data sources:** [TMDB](https://www.themoviedb.org) for movies and TV, [RAWG](https://rawg.io) for games, [IGDB](https://www.igdb.com) for game covers.
 - **Tested date logic:** countdowns, time zones, daylight-saving edges and fuzzy dates are covered by unit tests ([Vitest](https://vitest.dev)).
 
@@ -146,6 +152,7 @@ npm run build   # production build
 
 Movie and TV data from [TMDB](https://www.themoviedb.org). This product uses the TMDB API but is not endorsed or certified by TMDB.
 Game data and images from [RAWG](https://rawg.io). Game cover art from [IGDB](https://www.igdb.com).
+Where-to-watch data from [JustWatch](https://www.justwatch.com), via TMDB.
 Posters and artwork in the screenshots belong to their respective owners.
 
 ## 📄 License
