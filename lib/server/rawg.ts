@@ -63,18 +63,20 @@ export async function getGame(id: string, fresh = false): Promise<ReleaseItem> {
 }
 
 /** Upcoming games in the next 12 months, most-wishlisted first. */
-export async function discoverGames(): Promise<SearchResult[]> {
+export async function discoverGames(page = 1): Promise<{ results: SearchResult[]; hasMore: boolean }> {
   const now = new Date();
   const today = toLocalISODate(now);
   const inAYear = toLocalISODate(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate()));
-  const data = await cached(`rawg:discover:${today}`, 6 * HOUR, () =>
-    rawgGet<{ results: RawgGame[] }>("/games", {
+  const data = await cached(`rawg:discover:${today}:${page}`, 6 * HOUR, () =>
+    rawgGet<{ results: RawgGame[]; next: string | null }>("/games", {
       dates: `${today},${inAYear}`,
       ordering: "-added",
       page_size: "30",
+      page: String(page),
     }),
   );
-  return withIgdbCovers(data.results.map((g) => ({ item: rawgListResult(g, today), query: coverQuery(g) })));
+  const results = await withIgdbCovers(data.results.map((g) => ({ item: rawgListResult(g, today), query: coverQuery(g) })));
+  return { results, hasMore: !!data.next };
 }
 
 /**

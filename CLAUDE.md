@@ -59,7 +59,7 @@ app/
   discover/page.tsx          # Discover -> components/Discover
   api/status/route.ts        # GET: which keys are configured (booleans only)
   api/search/route.ts        # GET ?q=&type=all|movie|tv|game; partial results + per-source errors
-  api/discover/route.ts      # GET ?type=movie|tv|game
+  api/discover/route.ts      # GET ?type=movie|tv|game&page=N (Load more; movies also &worldwide=1 after page 1 said so)
   api/watchlist/route.ts     # GET / POST {type, sourceId} / DELETE ?key=
   api/refresh/route.ts       # POST {force?}: re-fetch items older than 12h
   api/region/route.ts        # POST {region}: save the country, re-pick movie dates

@@ -16,7 +16,23 @@ const TABS: { value: MediaType; label: string; blurb: string }[] = [
   { value: "game", label: "Games", blurb: "The most anticipated games of the next 12 months." },
 ];
 
-type TabState = { results: SearchResult[]; worldwide?: boolean } | { error: string };
+type TabState =
+  | {
+      results: SearchResult[];
+      worldwide?: boolean;
+      /** Last page loaded (1-based). */
+      page: number;
+      hasMore: boolean;
+      loadingMore?: boolean;
+      moreError?: string;
+    }
+  | { error: string };
+
+/** Popularity order can shift between page requests: keep the first copy of each title. */
+function appendUnique(list: SearchResult[], more: SearchResult[]): SearchResult[] {
+  const seen = new Set(list.map((r) => r.key));
+  return [...list, ...more.filter((r) => !seen.has(r.key) && seen.add(r.key))];
+}
 
 export function Discover() {
   const [tab, setTab] = useState<MediaType>("movie");
@@ -38,13 +54,40 @@ export function Discover() {
     if (data[tab]) return;
     let cancelled = false;
     api.discover(tab).then(
-      (r) => !cancelled && setData((d) => ({ ...d, [tab]: { results: r.results, worldwide: r.worldwide } })),
+      (r) =>
+        !cancelled &&
+        setData((d) => ({ ...d, [tab]: { results: r.results, worldwide: r.worldwide, page: 1, hasMore: r.hasMore } })),
       (e) => !cancelled && setData((d) => ({ ...d, [tab]: { error: errorMessage(e) } })),
     );
     return () => {
       cancelled = true;
     };
   }, [tab, data]);
+
+  async function loadMore() {
+    const t = tab;
+    const state = data[t];
+    if (!state || "error" in state || state.loadingMore) return;
+    const patch = (p: Partial<Extract<TabState, { page: number }>>) =>
+      setData((d) => {
+        const cur = d[t];
+        return cur && !("error" in cur) ? { ...d, [t]: { ...cur, ...p } } : d;
+      });
+    patch({ loadingMore: true, moreError: undefined });
+    try {
+      const r = await api.discover(t, state.page + 1, state.worldwide);
+      setData((d) => {
+        const cur = d[t];
+        if (!cur || "error" in cur) return d;
+        return {
+          ...d,
+          [t]: { ...cur, results: appendUnique(cur.results, r.results), page: cur.page + 1, hasMore: r.hasMore, loadingMore: false },
+        };
+      });
+    } catch (e) {
+      patch({ loadingMore: false, moreError: errorMessage(e) });
+    }
+  }
 
   const watchKeys = useMemo(() => new Set(items.map((i) => i.key)), [items]);
   const current = data[tab];
@@ -100,7 +143,8 @@ export function Discover() {
       {current && "results" in current && (
         <ul key={tab} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
           {current.results.map((r, i) => (
-            <li key={r.key} className="rise group flex flex-col gap-3" style={{ "--i": Math.min(i, 15) } as React.CSSProperties}>
+            // --i restarts for each loaded page, so new tiles rise in right away.
+            <li key={r.key} className="rise group flex flex-col gap-3" style={{ "--i": Math.min(i % 20, 15) } as React.CSSProperties}>
               <div className="relative">
                 <button type="button" onClick={() => openDetails(r)} className="block w-full cursor-pointer" aria-label={`${r.title}: details and trailer`}>
                   <Poster
@@ -130,6 +174,30 @@ export function Discover() {
             </li>
           ))}
         </ul>
+      )}
+      {current && "results" in current && current.results.length > 0 && (
+        <div className="flex flex-col items-center gap-3 pt-4">
+          {current.hasMore ? (
+            <button
+              type="button"
+              onClick={loadMore}
+              disabled={current.loadingMore}
+              aria-busy={current.loadingMore}
+              className="inline-flex items-center gap-2 border-2 border-ink px-6 py-3 font-extrabold uppercase tracking-wider hover:bg-ink hover:text-paper disabled:cursor-wait disabled:opacity-70"
+            >
+              {current.loadingMore ? "Loading…" : `Load more ${active.label.toLowerCase()}`}
+            </button>
+          ) : (
+            <p className="text-sm text-faint">
+              That&apos;s all {current.results.length} upcoming {active.label.toLowerCase()} listed{tab === "game" ? " with a release date in the next 12 months" : ""}.
+            </p>
+          )}
+          {current.moreError && (
+            <p role="alert" className="text-sm font-bold text-accent">
+              Couldn&apos;t load more: {current.moreError}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

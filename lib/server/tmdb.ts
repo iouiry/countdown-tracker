@@ -69,43 +69,74 @@ export async function getTv(id: string, fresh = false): Promise<ReleaseItem> {
  * for smaller markets (Morocco often has none), so when the region comes back
  * empty this falls back to worldwide upcoming releases and says so.
  */
-export async function discoverMovies(
-  region: string,
-): Promise<{ results: SearchResult[]; worldwide: boolean }> {
-  const today = toLocalISODate(new Date());
-  const local = await cached(`tmdb:discover:movie:${region}:${today}`, 6 * HOUR, () =>
-    tmdbGet<{ results: TmdbListItem[] }>("/discover/movie", {
-      region,
-      "primary_release_date.gte": today,
-      "release_date.gte": today,
-      with_release_type: "2|3",
-      sort_by: "popularity.desc",
-      include_adult: "false",
-    }),
-  );
-  if (local.results.length) {
-    return { results: local.results.map((m) => tmdbListResult(m, "movie", today)), worldwide: false };
-  }
-  const world = await cached(`tmdb:discover:movie:world:${today}`, 6 * HOUR, () =>
-    tmdbGet<{ results: TmdbListItem[] }>("/discover/movie", {
-      "primary_release_date.gte": today,
-      sort_by: "popularity.desc",
-      include_adult: "false",
-    }),
-  );
-  return { results: world.results.map((m) => tmdbListResult(m, "movie", today)), worldwide: true };
+export interface DiscoverPage {
+  results: SearchResult[];
+  /** Another page exists after this one. */
+  hasMore: boolean;
 }
 
-export async function discoverTv(): Promise<SearchResult[]> {
+/** TMDB list pages: 20 results each, at most 500 pages. */
+interface TmdbPage {
+  results: TmdbListItem[];
+  page: number;
+  total_pages: number;
+}
+
+const tmdbHasMore = (p: TmdbPage) => p.page < Math.min(p.total_pages, 500);
+
+/**
+ * `page` counts from 1. Page 1 decides whether the region has local dates;
+ * later pages pass that answer back as `worldwide` so they continue the
+ * same list.
+ */
+export async function discoverMovies(
+  region: string,
+  page = 1,
+  worldwide = false,
+): Promise<DiscoverPage & { worldwide: boolean }> {
   const today = toLocalISODate(new Date());
-  const data = await cached(`tmdb:discover:tv:${today}`, 6 * HOUR, () =>
-    tmdbGet<{ results: TmdbListItem[] }>("/discover/tv", {
+  if (page === 1 || !worldwide) {
+    const local = await cached(`tmdb:discover:movie:${region}:${today}:${page}`, 6 * HOUR, () =>
+      tmdbGet<TmdbPage>("/discover/movie", {
+        region,
+      "primary_release_date.gte": today,
+      "release_date.gte": today,
+        with_release_type: "2|3",
+        sort_by: "popularity.desc",
+        include_adult: "false",
+        page: String(page),
+      }),
+    );
+    if (local.results.length || page > 1) {
+      return {
+        results: local.results.map((m) => tmdbListResult(m, "movie", today)),
+        hasMore: tmdbHasMore(local),
+        worldwide: false,
+      };
+    }
+  }
+  const world = await cached(`tmdb:discover:movie:world:${today}:${page}`, 6 * HOUR, () =>
+    tmdbGet<TmdbPage>("/discover/movie", {
+      "primary_release_date.gte": today,
+      sort_by: "popularity.desc",
+      include_adult: "false",
+      page: String(page),
+    }),
+  );
+  return { results: world.results.map((m) => tmdbListResult(m, "movie", today)), hasMore: tmdbHasMore(world), worldwide: true };
+}
+
+export async function discoverTv(page = 1): Promise<DiscoverPage> {
+  const today = toLocalISODate(new Date());
+  const data = await cached(`tmdb:discover:tv:${today}:${page}`, 6 * HOUR, () =>
+    tmdbGet<TmdbPage>("/discover/tv", {
       "first_air_date.gte": today,
       sort_by: "popularity.desc",
       include_adult: "false",
+      page: String(page),
     }),
   );
-  return data.results.map((t) => tmdbListResult(t, "tv", today));
+  return { results: data.results.map((t) => tmdbListResult(t, "tv", today)), hasMore: tmdbHasMore(data) };
 }
 
 /**

@@ -50,8 +50,10 @@ export const api = {
     ),
 
   /** `worldwide`: no local dates for the chosen country, so these are worldwide releases. */
-  discover: (type: MediaType) =>
-    call<{ results: SearchResult[]; worldwide?: boolean }>(`/api/discover?type=${type}`),
+  discover: (type: MediaType, page = 1, worldwide = false) =>
+    call<{ results: SearchResult[]; hasMore: boolean; worldwide?: boolean }>(
+      `/api/discover?type=${type}&page=${page}${worldwide ? "&worldwide=1" : ""}`,
+    ),
 
   /** Trailer, credits, where to watch: for the details panel. */
   details: async (key: string) =>
