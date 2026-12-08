@@ -41,6 +41,16 @@ export const api = {
     (await call<{ items: ReleaseItem[] }>(`/api/watchlist?key=${encodeURIComponent(key)}`, { method: "DELETE" }))
       .items,
 
+  /** Save your note and/or tags on a watchlist item; returns the updated item. */
+  annotate: async (key: string, changes: { note?: string; tags?: string[] }) =>
+    (
+      await call<{ item: ReleaseItem }>("/api/watchlist", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, ...changes }),
+      })
+    ).item,
+
   refresh: (force: boolean) => call<RefreshResult>("/api/refresh", jsonBody({ force })),
 
   search: (q: string, type: "all" | MediaType, signal?: AbortSignal) =>

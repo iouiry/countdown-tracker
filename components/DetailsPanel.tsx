@@ -7,7 +7,9 @@ import { regionName } from "@/lib/regions";
 import type { DatePrecision, ItemDetails, MediaType, Trailer, WatchProvider } from "@/lib/types";
 import { Poster, TYPE_NAMES, TypeIcon } from "./bits";
 import { HmsCountdown } from "./Countdown";
+import { NotesEditor } from "./NotesEditor";
 import { useNow } from "./useNow";
+import { tagsInUse } from "@/lib/notes";
 
 /** What the panel can show straight away, before the details load. */
 export interface DetailsTarget {
@@ -20,6 +22,10 @@ export interface DetailsTarget {
   releaseLabel?: string;
   /** Wide artwork, shown where the video goes when there's no trailer. */
   backdropUrl?: string | null;
+  /** On the watchlist: then your note and tags can be edited here. */
+  onWatchlist?: boolean;
+  note?: string;
+  tags?: string[];
 }
 
 const OPEN_EVENT = "open-details";
@@ -39,12 +45,14 @@ export function DetailsHost() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [target, setTarget] = useState<DetailsTarget | null>(null);
   const [load, setLoad] = useState<Load>(null);
+  const [knownTags, setKnownTags] = useState<string[]>([]);
 
   useEffect(() => {
     const onOpen = (e: Event) => {
       const t = (e as CustomEvent<DetailsTarget>).detail;
       setTarget(t);
       dialogRef.current?.showModal();
+      if (t.onWatchlist) api.watchlist().then((items) => setKnownTags(tagsInUse(items)), () => undefined);
       api.details(t.key).then(
         (details) => setLoad({ key: t.key, details }),
         (err) => setLoad({ key: t.key, error: errorMessage(err) }),
@@ -71,13 +79,23 @@ export function DetailsHost() {
     >
       {target && (
         // key: a fresh panel (and a stopped video) for every title.
-        <Panel key={target.key} target={target} load={current} onClose={() => dialogRef.current?.close()} />
+        <Panel key={target.key} target={target} load={current} knownTags={knownTags} onClose={() => dialogRef.current?.close()} />
       )}
     </dialog>
   );
 }
 
-function Panel({ target, load, onClose }: { target: DetailsTarget; load: Load; onClose: () => void }) {
+function Panel({
+  target,
+  load,
+  knownTags,
+  onClose,
+}: {
+  target: DetailsTarget;
+  load: Load;
+  knownTags: string[];
+  onClose: () => void;
+}) {
   const details = load && "details" in load ? load.details : null;
   const now = useNow();
   const countdown = countdownTarget(target);
@@ -131,6 +149,13 @@ function Panel({ target, load, onClose }: { target: DetailsTarget; load: Load; o
             </p>
           </div>
         </header>
+
+        {/* One fixed spot, so it never remounts (and loses typing) when the details arrive. */}
+        {target.onWatchlist && (
+          <div className="max-w-2xl">
+            <NotesEditor itemKey={target.key} initialNote={target.note ?? ""} initialTags={target.tags ?? []} knownTags={knownTags} />
+          </div>
+        )}
 
         {load && "error" in load && (
           <p className="border-2 border-accent p-4 font-bold text-accent">Couldn&apos;t load the details: {load.error}</p>

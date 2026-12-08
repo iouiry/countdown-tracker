@@ -61,6 +61,32 @@ function Sticker({ item }: { item: ReleaseItem }) {
   );
 }
 
+/** Your tags under a tile, and a mark when there's a note (shown on hover). */
+export function ItemTags({ item, tone = "ink" }: { item: ReleaseItem; tone?: "ink" | "paper" }) {
+  const tags = item.tags ?? [];
+  if (!tags.length && !item.note) return null;
+  const chip = tone === "ink" ? "bg-ink text-paper" : "bg-paper text-ink";
+  return (
+    <ul className="mt-1 flex flex-wrap items-center gap-1" aria-label="Your tags">
+      {tags.slice(0, 3).map((t) => (
+        <li key={t} className={`px-1.5 py-0.5 text-xs font-bold leading-none ${chip}`}>
+          {t}
+        </li>
+      ))}
+      {tags.length > 3 && <li className="text-xs font-bold opacity-70">+{tags.length - 3}</li>}
+      {item.note && (
+        <li title={item.note} className="inline-flex items-center gap-1 text-xs font-semibold opacity-80">
+          <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+            <path d="M3 2.5h10v8l-3 3H3z M10 13.5v-3h3" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
+          </svg>
+          <span className="sr-only">Note: {item.note}</span>
+          Note
+        </li>
+      )}
+    </ul>
+  );
+}
+
 /** Poster buttons show on hover / focus, and always on touch screens. */
 const TILE_CONTROL = "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity";
 
@@ -99,7 +125,7 @@ export function ReleaseCard({
       <div className="relative">
         <button
           type="button"
-          onClick={() => openDetails(item)}
+          onClick={() => openDetails({ ...item, onWatchlist: true })}
           className="block w-full cursor-pointer"
           aria-label={`${item.title}: details and trailer`}
         >
@@ -135,7 +161,7 @@ export function ReleaseCard({
       </div>
       <div className="min-w-0 mt-2 flex flex-col gap-1">
         <h3 className="font-bold leading-snug line-clamp-2 text-ink" title={item.title}>
-          <button type="button" onClick={() => openDetails(item)} className="text-left hover:text-accent">
+          <button type="button" onClick={() => openDetails({ ...item, onWatchlist: true })} className="text-left hover:text-accent">
             {item.title}
           </button>
         </h3>
@@ -151,6 +177,7 @@ export function ReleaseCard({
         {approximate && <p className="text-sm text-faint">Exact date not announced</p>}
         {target && !done && <HmsCountdown target={target} className="mt-1 text-xl" />}
         <DateMovedNote item={item} />
+        <ItemTags item={item} />
       </div>
     </article>
   );

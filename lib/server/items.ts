@@ -40,7 +40,8 @@ export const needsScene = (item: ReleaseItem) => item.mood === undefined;
  * to a different country, so no change is recorded and old markers go.
  */
 export function mergeRefreshed(old: ReleaseItem, fresh: ReleaseItem, nowMs: number): ReleaseItem {
-  const merged: ReleaseItem = { ...fresh, addedAt: old.addedAt };
+  // Fresh data never carries the user's own fields: keep them from the saved item.
+  const merged: ReleaseItem = { ...fresh, addedAt: old.addedAt, note: old.note, tags: old.tags };
   if (old.type === "movie" && old.region !== fresh.region) return merged;
   const moved = old.releaseDate !== fresh.releaseDate || old.precision !== fresh.precision;
   if (moved) {

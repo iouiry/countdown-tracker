@@ -6,7 +6,7 @@ import { Poster, TypeMark } from "./bits";
 import { openDetails } from "./DetailsPanel";
 import { HeroScene } from "./HeroScene";
 import { FilmLeader, HeroClock, WaitCaption } from "./Countdown";
-import { DateMovedNote, PinIcon } from "./ReleaseCard";
+import { DateMovedNote, ItemTags, PinIcon } from "./ReleaseCard";
 
 /**
  * The split's curve, rising from low on the left edge to the top-right corner:
@@ -70,7 +70,7 @@ export function NextUpHero({
                 {pinned ? "Pinned" : "Next up"}
               </p>
               <h2 className="headline text-5xl sm:text-7xl mt-3 text-balance">
-                <button type="button" onClick={() => openDetails(item)} className="text-left hover:underline decoration-4 underline-offset-8">
+                <button type="button" onClick={() => openDetails({ ...item, onWatchlist: true })} className="text-left uppercase hover:underline decoration-4 underline-offset-8">
                   {item.title}
                 </button>
               </h2>
@@ -80,6 +80,7 @@ export function NextUpHero({
                 <span className="font-bold">{formatRelease(item.releaseDate, "day")}</span>
               </div>
               <DateMovedNote item={item} tone="paper" />
+              <ItemTags item={item} tone="paper" />
             </div>
             <div className="@container">
               <HeroClock target={target} />
@@ -90,7 +91,7 @@ export function NextUpHero({
         <div className="absolute bottom-4 right-4 flex items-center gap-1">
           <button
             type="button"
-            onClick={() => openDetails(item)}
+            onClick={() => openDetails({ ...item, onWatchlist: true })}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-paper-muted hover:bg-paper hover:text-ink"
             aria-label={`${item.title}: details and trailer`}
           >
@@ -126,7 +127,7 @@ export function NextUpHero({
       </div>
       <button
         type="button"
-        onClick={() => openDetails(item)}
+        onClick={() => openDetails({ ...item, onWatchlist: true })}
         aria-label={`${item.title}: details and trailer`}
         className="hidden lg:block absolute right-10 -top-8 rotate-3 rise cursor-pointer transition-transform hover:rotate-1 hover:-translate-y-1"
         style={{ "--i": 0 } as React.CSSProperties}

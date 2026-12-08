@@ -6,6 +6,8 @@ import { api, errorMessage } from "@/lib/api-client";
 import { HORIZON_ORDER, HORIZON_TITLES, canLead, horizonOf, pickHero, sortValue, type Horizon } from "@/lib/dates";
 import type { KeyStatus, MediaType, ReleaseItem } from "@/lib/types";
 import { GroupHeading, TypeIcon } from "./bits";
+import { ITEM_UPDATED_EVENT } from "./NotesEditor";
+import { hasTag, tagsInUse } from "@/lib/notes";
 import { NextUpHero } from "./NextUpHero";
 import { REGION_EVENT, type RegionChange } from "./RegionPicker";
 import { ReleaseCard } from "./ReleaseCard";
@@ -30,6 +32,7 @@ export function Watchlist() {
   const [refreshNote, setRefreshNote] = useState<{ text: string; error: boolean } | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [pinnedKey, setPinnedKey] = useState<string | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
 
   async function runRefresh(force: boolean) {
     setRefreshing(true);
@@ -78,6 +81,16 @@ export function Watchlist() {
     return () => window.removeEventListener(REGION_EVENT, onRegion);
   }, []);
 
+  // A note or tags were saved in the details panel.
+  useEffect(() => {
+    const onUpdated = (e: Event) => {
+      const item = (e as CustomEvent<ReleaseItem>).detail;
+      setItems((prev) => prev?.map((i) => (i.key === item.key ? item : i)) ?? prev);
+    };
+    window.addEventListener(ITEM_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(ITEM_UPDATED_EVENT, onUpdated);
+  }, []);
+
   const watchKeys = useMemo(() => new Set((items ?? []).map((i) => i.key)), [items]);
 
   async function remove(item: ReleaseItem) {
@@ -105,7 +118,12 @@ export function Watchlist() {
   const added = (item: ReleaseItem) =>
     setItems((prev) => (prev?.some((i) => i.key === item.key) ? prev : [...(prev ?? []), item]));
 
-  const visible = (items ?? []).filter((i) => filter === "all" || i.type === filter);
+  const allTags = tagsInUse(items ?? []);
+  // A tag that's no longer on any item stops filtering.
+  const activeTag = tagFilter && allTags.some((t) => t.toLowerCase() === tagFilter.toLowerCase()) ? tagFilter : null;
+  const visible = (items ?? []).filter(
+    (i) => (filter === "all" || i.type === filter) && (!activeTag || hasTag(i, activeTag)),
+  );
   const sorted = [...visible].sort((a, b) => sortValue(a) - sortValue(b));
 
   let hero: ReleaseItem | undefined;
@@ -185,12 +203,37 @@ export function Watchlist() {
               {refreshing ? "Checking dates…" : "Check for date changes"}
             </button>
           </div>
+          {allTags.length > 0 && (
+            <div className="-mt-4 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by tag">
+              <span className="text-xs font-bold uppercase tracking-widest text-faint mr-1">Tags</span>
+              {allTags.map((t) => {
+                const on = activeTag?.toLowerCase() === t.toLowerCase();
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setTagFilter(on ? null : t)}
+                    className={`px-2.5 py-1 text-xs font-bold border-2 transition-colors ${
+                      on ? "border-accent bg-accent text-paper" : "border-rule text-muted hover:border-ink hover:text-ink"
+                    }`}
+                  >
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {refreshNote && (
             <p className={`text-sm font-semibold -mt-4 ${refreshNote.error ? "text-accent" : "text-ink"}`}>{refreshNote.text}</p>
           )}
 
           {visible.length === 0 && (
-            <p className="text-muted">No {FILTERS.find((f) => f.value === filter)?.label.toLowerCase()} on your list.</p>
+            <p className="text-muted">
+              {activeTag
+                ? `Nothing${filter === "all" ? "" : ` in ${FILTERS.find((f) => f.value === filter)?.label}`} tagged “${activeTag}”.`
+                : `No ${FILTERS.find((f) => f.value === filter)?.label.toLowerCase()} on your list.`}
+            </p>
           )}
 
           {HORIZON_ORDER.filter((h) => groups.get(h)?.length).map((h) => (

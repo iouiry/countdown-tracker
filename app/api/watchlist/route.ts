@@ -4,7 +4,8 @@ import { fetchItem } from "@/lib/server/items";
 import { currentPin, savePin } from "@/lib/server/pin";
 import { currentRegion } from "@/lib/server/region";
 import { readWatchlist, updateWatchlist } from "@/lib/server/storage";
-import { itemKey, sourceFor, type MediaType } from "@/lib/types";
+import { cleanNote, cleanTags } from "@/lib/notes";
+import { itemKey, sourceFor, type MediaType, type ReleaseItem } from "@/lib/types";
 
 const MEDIA_TYPES: MediaType[] = ["movie", "tv", "game"];
 
@@ -47,4 +48,32 @@ export async function DELETE(req: NextRequest) {
   const items = await updateWatchlist((list) => list.filter((i) => i.key !== key));
   if ((await currentPin()) === key) await savePin(null);
   return Response.json({ items });
+}
+
+/**
+ * Your notes and tags on an item: body { key, note?, tags? }. Fields left
+ * out stay as they are; an empty note or tag list clears it.
+ */
+export async function PATCH(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as { key?: unknown; note?: unknown; tags?: unknown } | null;
+  if (typeof body?.key !== "string") {
+    return Response.json({ error: { message: "Send { key, note?, tags? }" } }, { status: 400 });
+  }
+  const key = body.key;
+  let updated: ReleaseItem | undefined;
+  const items = await updateWatchlist((list) =>
+    list.map((item) => {
+      if (item.key !== key) return item;
+      const next = { ...item };
+      if ("note" in body) next.note = cleanNote(body.note);
+      if ("tags" in body) {
+        const tags = cleanTags(body.tags);
+        next.tags = tags.length ? tags : undefined;
+      }
+      updated = next;
+      return next;
+    }),
+  );
+  if (!updated) return Response.json({ error: { message: "That title isn't on your watchlist" } }, { status: 404 });
+  return Response.json({ item: updated, items });
 }

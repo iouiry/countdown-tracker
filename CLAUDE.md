@@ -60,7 +60,7 @@ app/
   api/status/route.ts        # GET: which keys are configured (booleans only)
   api/search/route.ts        # GET ?q=&type=all|movie|tv|game; partial results + per-source errors
   api/discover/route.ts      # GET ?type=movie|tv|game&page=N (Load more; movies also &worldwide=1 after page 1 said so)
-  api/watchlist/route.ts     # GET / POST {type, sourceId} / DELETE ?key=
+  api/watchlist/route.ts     # GET / POST {type, sourceId} / DELETE ?key= / PATCH {key, note?, tags?}
   api/refresh/route.ts       # POST {force?}: re-fetch items older than 12h
   api/region/route.ts        # POST {region}: save the country, re-pick movie dates
   api/pin/route.ts           # POST {key | null}: pin a title to the Next Up block (or unpin)
@@ -73,6 +73,7 @@ lib/
   rawg-normalize.ts          # RAWG JSON -> ReleaseItem (pure, tested)
   igdb-normalize.ts          # IGDB cover URL + match picking (pure, tested)
   mood.ts                    # genres/tags -> hero scene effect (pure, tested)
+  notes.ts                   # your tags + note: cleaning, tags in use (pure, tested)
   details-normalize.ts       # TMDB/RAWG -> ItemDetails for the details panel (pure, tested)
   theme.ts                   # light/dark: localStorage key + pre-paint script
   regions.ts                 # country list for the region picker + validation
@@ -104,6 +105,8 @@ interface ReleaseItem {
   region?: string;             // movies: the country the date was picked for
   backdropUrl?: string | null; // wide art for the hero scene (TMDB w1280 backdrop / RAWG background_image)
   mood?: Mood;                 // hero scene effect; missing = saved before it existed, refresh backfills it (needsScene)
+  note?: string;               // your note (max 1000 chars)
+  tags?: string[];             // your tags (max 8, 24 chars each); refresh keeps note + tags (mergeRefreshed)
   addedAt: string;
   lastCheckedAt: string;
   previousReleaseDate?: string | null; // set by refresh when the date moved (shown for 14 days)
@@ -134,7 +137,7 @@ RELEASE_REGION=US      # default country until one is picked in the app
 ```
 npm install
 npm run dev        # http://localhost:3000
-npm test           # vitest (85 tests)
+npm test           # vitest (93 tests)
 npm run lint
 npm run build
 ```
@@ -151,6 +154,7 @@ npm run build
 - There is one accent color. Media types are distinguished by glyph (`TypeIcon`), not by color. Errors use the accent red with bold weight (there is no separate error color).
 - Motion: one load sequence (`.spin-in` on the film leader, `.rise` staggered via `--i` on rows/tiles), hover tilts on posters, and the one continuous animation: the Next Up scene. All disabled under `prefers-reduced-motion` (the scene then draws one still frame).
 - **Details panel** (`DetailsPanel.tsx`): clicking a poster or title (watchlist tiles, the hero, Discover) calls `openDetails(target)`, a window event picked up by `DetailsHost` in the layout, a native modal `<dialog>`. Data from `/api/details`: TMDB `append_to_response=videos,credits|aggregate_credits,watch/providers` (cached 12h apart from the refresh call), RAWG game + `/movies` + `/stores`. Trailer = newest official YouTube Trailer, else Teaser, else Clip (`pickTmdbTrailer`); shown as a thumbnail and loaded as a youtube-nocookie iframe only on play. Games: RAWG clips (rare for upcoming games), else a YouTube search link. Watch providers are for the chosen region and must credit JustWatch.
+- **Notes and tags**: edited in the details panel (`NotesEditor`, only for watchlist items: `openDetails({ ...item, onWatchlist: true })`). Tags save on change, the note 0.8s after typing stops (and on close). Saves fire the window event `item-updated`, which `Watchlist` applies. Tiles and the hero show the tags (`ItemTags`); the Watchlist has a tag filter row. Suggestions = tags in use + `SUGGESTED_TAGS` (Cinema, Watch with friends, Pre-order).
 - **Next Up pick**: `pickHero()` in `lib/dates.ts`: the pinned item (`pinnedKey` in `data/settings.json`, via `lib/server/pin.ts`, sent to the browser in `/api/status`) while it has an exact date still ahead (`canLead`), else the soonest that does. Tiles that can lead get a pin button; the hero shows "Pinned" + Unpin. Removing the pinned title clears the pin; a pin that has passed just falls back.
 - **Next Up scene**: the hero block is split along a rising curve (`CUT` in `NextUpHero.tsx`, a quadratic Bézier; clip-path polygon + gold `--trim` seam). Red gradient above, `HeroScene` below: the title's `backdropUrl` with a slow CSS pan (`.scene-pan`) and a canvas particle effect for its `mood` (embers / snow / rain / stars / magic / dust, picked by `pickMood()` in `lib/mood.ts` from TMDB genres or RAWG genre + tag slugs). The canvas pauses when the tab is hidden or the block is off screen. Inside `.hero-block` the type is always light, in both themes.
 - Hero numbers are sized in container units (`@container` + `cqw`) so a 3-digit day count always fits. Don't size them with `vw`.
