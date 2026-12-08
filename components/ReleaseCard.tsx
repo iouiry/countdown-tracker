@@ -1,9 +1,9 @@
 "use client";
 
-import { countdownTarget, formatRelease, parseISODate } from "@/lib/dates";
+import { countdownParts, countdownTarget, formatRelease, parseISODate } from "@/lib/dates";
 import type { ReleaseItem } from "@/lib/types";
-import { Poster, TypeMark } from "./bits";
-import { DaysLead, HmsCountdown, Lead } from "./Countdown";
+import { Poster, TypeIcon } from "./bits";
+import { HmsCountdown } from "./Countdown";
 import { useNow } from "./useNow";
 
 export function DateMovedNote({ item, tone = "ink" }: { item: ReleaseItem; tone?: "ink" | "paper" }) {
@@ -20,23 +20,47 @@ export function DateMovedNote({ item, tone = "ink" }: { item: ReleaseItem; tone?
 
 const SHORT_MONTH = new Intl.DateTimeFormat("en-US", { month: "short" });
 
-/** Left column: the day count, or the best we can say when there's no exact date. */
-function RowLead({ item }: { item: ReleaseItem }) {
+/**
+ * The sticker on the poster: the live day count (red), or the best we can say
+ * when there's no exact date (gold: "TBA", "Q3 2027", "Out now").
+ */
+function stickerFor(item: ReleaseItem, now: number): { big: string; small: string; live: boolean } {
   const target = countdownTarget(item);
-  if (target) return <DaysLead target={target} />;
-  if (item.status === "released") return <Lead big={item.type === "tv" ? "End" : "Out"} small={item.type === "tv" ? "finished" : "now"} />;
-  const p = item.releaseDate ? parseISODate(item.releaseDate) : null;
-  if (!p || item.precision === "tba") return <Lead big="TBA" small="no date yet" />;
+  if (target) {
+    const p = countdownParts(target, now);
+    if (p.totalMs === 0) return { big: "Out", small: "now", live: false };
+    return { big: String(p.days), small: p.days === 1 ? "day" : "days", live: true };
+  }
+  if (item.status === "released") return item.type === "tv" ? { big: "End", small: "finished", live: false } : { big: "Out", small: "now", live: false };
+  const d = item.releaseDate ? parseISODate(item.releaseDate) : null;
+  if (!d || item.precision === "tba") return { big: "TBA", small: "no date yet", live: false };
   switch (item.precision) {
     case "month":
-      return <Lead big={SHORT_MONTH.format(new Date(p.y, p.m - 1, 1))} small={String(p.y)} />;
+      return { big: SHORT_MONTH.format(new Date(d.y, d.m - 1, 1)), small: String(d.y), live: false };
     case "quarter":
-      return <Lead big={`Q${Math.floor((p.m - 1) / 3) + 1}`} small={String(p.y)} />;
+      return { big: `Q${Math.floor((d.m - 1) / 3) + 1}`, small: String(d.y), live: false };
     default:
-      return <Lead big={String(p.y)} small="year" />;
+      return { big: String(d.y), small: "year", live: false };
   }
 }
 
+function Sticker({ item }: { item: ReleaseItem }) {
+  const now = useNow();
+  if (now === null) return null;
+  const s = stickerFor(item, now);
+  return (
+    <span
+      className={`absolute -bottom-3 left-2 -rotate-2 flex items-baseline gap-1.5 px-2.5 pt-1.5 pb-1 ${
+        s.live ? "bg-accent text-paper shadow-[3px_3px_0_var(--ink)]" : "bg-ink text-paper shadow-[3px_3px_0_var(--accent)]"
+      }`}
+    >
+      <span className={`numerals leading-none ${s.big.length > 3 ? "text-3xl" : "text-4xl sm:text-5xl"}`}>{s.big}</span>
+      <span className="text-xs font-bold uppercase tracking-wider">{s.small}</span>
+    </span>
+  );
+}
+
+/** A watchlist tile: big poster with a day-count sticker, then the details and the ticking clock. */
 export function ReleaseCard({
   item,
   index = 0,
@@ -52,44 +76,45 @@ export function ReleaseCard({
   const approximate = !target && item.precision !== "tba" && item.status !== "released";
   return (
     <article
-      className={`rise group relative grid grid-cols-[4.25rem_44px_1fr] sm:grid-cols-[6.5rem_56px_1fr_auto] items-center gap-x-4 sm:gap-x-6 border-t-2 border-ink py-4 pr-10 ${
-        done ? "opacity-60" : ""
-      }`}
-      style={{ "--i": index } as React.CSSProperties}
+      className={`rise group relative flex flex-col gap-3 ${done ? "opacity-60" : ""}`}
+      style={{ "--i": Math.min(index, 15) } as React.CSSProperties}
     >
-      <RowLead item={item} />
-      <Poster
-        src={item.posterUrl}
-        title={item.title}
-        className="w-11 h-[66px] sm:w-14 sm:h-[84px] rounded-[2px] transition-transform duration-300 group-hover:-rotate-3 group-hover:scale-105"
-      />
-      <div className="min-w-0 flex flex-col gap-1">
-        <h3 className="font-bold text-[17px] sm:text-lg leading-snug truncate text-ink" title={item.title}>
+      <div className="relative">
+        <Poster
+          src={item.posterUrl}
+          title={item.title}
+          className="w-full aspect-[2/3] rounded-sm transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
+        />
+        <Sticker item={item} />
+        <button
+          type="button"
+          onClick={() => onRemove(item)}
+          className="absolute top-2 right-2 size-8 grid place-items-center bg-paper/85 text-ink hover:bg-accent hover:text-paper opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
+          aria-label={`Remove ${item.title}`}
+          title="Remove from watchlist"
+        >
+          <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div className="min-w-0 mt-2 flex flex-col gap-1">
+        <h3 className="font-bold leading-snug line-clamp-2 text-ink" title={item.title}>
           {item.title}
         </h3>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-          <TypeMark type={item.type} />
-          <span className="text-sm text-muted truncate">{item.releaseLabel}</span>
+        <div className="flex items-start gap-2 min-w-0">
+          <TypeIcon type={item.type} className="size-4 mt-0.5 shrink-0 text-accent" />
+          <span className="text-sm leading-snug text-muted line-clamp-2" title={item.releaseLabel}>
+            {item.releaseLabel}
+          </span>
         </div>
         {item.precision === "day" && item.releaseDate && (
           <p className="text-sm text-faint">{formatRelease(item.releaseDate, "day")}</p>
         )}
         {approximate && <p className="text-sm text-faint">Exact date not announced</p>}
-        {target && !done && <HmsCountdown target={target} className="sm:hidden mt-1 text-xl" />}
+        {target && !done && <HmsCountdown target={target} className="mt-1 text-xl" />}
         <DateMovedNote item={item} />
       </div>
-      <div className="hidden sm:block text-right">{target && !done && <HmsCountdown target={target} />}</div>
-      <button
-        type="button"
-        onClick={() => onRemove(item)}
-        className="absolute top-3 right-0 size-8 grid place-items-center rounded-sm text-faint hover:text-paper hover:bg-accent"
-        aria-label={`Remove ${item.title}`}
-        title="Remove from watchlist"
-      >
-        <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-          <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      </button>
     </article>
   );
 }

@@ -91,31 +91,7 @@ export function HeroClock({ target }: { target: Date }) {
   );
 }
 
-/** Big red day count that leads each watchlist row. */
-export function DaysLead({ target }: { target: Date }) {
-  const now = useNow();
-  if (now === null) return <span className="numerals text-5xl">&nbsp;</span>;
-  const p = countdownParts(target, now);
-  if (p.totalMs === 0) return <Lead big="Out" small="now" />;
-  return <Lead big={String(p.days)} small={p.days === 1 ? "day" : "days"} accent />;
-}
-
-export function Lead({ big, small, accent = false }: { big: string; small?: string; accent?: boolean }) {
-  return (
-    <span className="flex flex-col">
-      <span
-        className={`numerals leading-[0.85] ${big.length > 3 ? "text-4xl sm:text-5xl" : "text-5xl sm:text-6xl"} ${
-          accent ? "text-accent" : "text-ink"
-        }`}
-      >
-        {big}
-      </span>
-      {small && <span className="text-xs text-faint mt-1">{small}</span>}
-    </span>
-  );
-}
-
-/** "04h 12m 09s" for the rest of the countdown on a row. */
+/** "04h 12m 09s" for the rest of the countdown on a tile. */
 export function HmsCountdown({ target, className = "" }: { target: Date; className?: string }) {
   const now = useNow();
   if (now === null) return null;

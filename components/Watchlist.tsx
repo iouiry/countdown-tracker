@@ -179,7 +179,7 @@ export function Watchlist() {
           {HORIZON_ORDER.filter((h) => groups.get(h)?.length).map((h) => (
             <section key={h} aria-labelledby={`group-${h}`} className="mt-2">
               <GroupHeading id={`group-${h}`} title={HORIZON_TITLES[h]} count={groups.get(h)!.length} />
-              <div className="flex flex-col mt-3">
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-5 gap-y-10">
                 {groups.get(h)!.map((item) => (
                   <ReleaseCard key={item.key} item={item} index={rowIndex++} onRemove={remove} />
                 ))}
