@@ -31,6 +31,9 @@ export function fetchItem(
 export const needsRegion = (item: ReleaseItem, region: string) =>
   item.type === "movie" && item.region !== region;
 
+/** Saved before the hero scene existed: re-normalize to get backdrop + mood. */
+export const needsScene = (item: ReleaseItem) => item.mood === undefined;
+
 /**
  * Carry over user/meta fields and record a date change, if any. A movie
  * re-picked for another country is not a "date moved": its old date belonged
@@ -61,15 +64,16 @@ export interface RefreshResult {
 
 /**
  * Re-fetch watchlist items older than 12h (or all, with force). Movies picked
- * for another country are re-picked for the current one too, from cached
- * details when possible (those keep their lastCheckedAt).
+ * for another country are re-picked for the current one too, and items saved
+ * before the hero scene get their backdrop + mood; both from cached details
+ * when possible (those keep their lastCheckedAt).
  */
 export async function refreshWatchlist(force: boolean): Promise<RefreshResult> {
   const nowMs = Date.now();
   const region = await currentRegion();
   const current = await readWatchlist();
   const isOld = (i: ReleaseItem) => force || nowMs - Date.parse(i.lastCheckedAt) > REFRESH_AFTER_MS;
-  const stale = current.filter((i) => isOld(i) || needsRegion(i, region));
+  const stale = current.filter((i) => isOld(i) || needsRegion(i, region) || needsScene(i));
 
   const fresh = new Map<string, ReleaseItem>();
   const errors: RefreshResult["errors"] = [];

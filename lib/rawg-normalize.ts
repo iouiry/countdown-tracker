@@ -1,4 +1,5 @@
 import { sortValue, statusOn } from "./dates";
+import { pickMood } from "./mood";
 import { itemKey, type DatePrecision, type ReleaseItem, type SearchResult } from "./types";
 
 /** Minimal shapes of the RAWG API responses we use (https://api.rawg.io/docs/). */
@@ -14,6 +15,9 @@ export interface RawgGame {
   released?: string | null; // "YYYY-MM-DD"
   tba?: boolean;
   background_image?: string | null;
+  background_image_additional?: string | null;
+  genres?: { slug: string; name?: string }[] | null;
+  tags?: { slug: string; name?: string; language?: string }[] | null;
   description_raw?: string;
   description?: string; // HTML
   platforms?: RawgPlatformEntry[] | null;
@@ -108,6 +112,9 @@ export function normalizeRawgGame(game: RawgGame, todayISO: string, nowISO: stri
     releaseLabel: pick.label,
     status: statusOn(pick.releaseDate, pick.precision, todayISO),
     overview: overviewOf(game),
+    // The key art, landscape already. (posterUrl may later be swapped for an IGDB cover.)
+    backdropUrl: game.background_image ?? game.background_image_additional ?? null,
+    mood: pickMood([...(game.genres ?? []), ...(game.tags ?? [])].map((t) => t.slug)),
     addedAt: nowISO,
     lastCheckedAt: nowISO,
   };

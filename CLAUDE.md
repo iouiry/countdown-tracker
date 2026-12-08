@@ -70,6 +70,8 @@ lib/
   tmdb-normalize.ts          # TMDB JSON -> ReleaseItem (pure, tested)
   rawg-normalize.ts          # RAWG JSON -> ReleaseItem (pure, tested)
   igdb-normalize.ts          # IGDB cover URL + match picking (pure, tested)
+  mood.ts                    # genres/tags -> hero scene effect (pure, tested)
+  theme.ts                   # light/dark: localStorage key + pre-paint script
   regions.ts                 # country list for the region picker + validation
   api-client.ts              # browser -> /api/* helpers
   server/                    # server-only: env, errors, cache, storage, region, tmdb, rawg, igdb, items (refresh/merge)
@@ -97,6 +99,8 @@ interface ReleaseItem {
   releaseLabel: string;        // "In theaters (US)", "Season 3 premiere", "PS5, PC"
   status: "upcoming" | "released" | "tba";
   region?: string;             // movies: the country the date was picked for
+  backdropUrl?: string | null; // wide art for the hero scene (TMDB w1280 backdrop / RAWG background_image)
+  mood?: Mood;                 // hero scene effect; missing = saved before it existed, refresh backfills it (needsScene)
   addedAt: string;
   lastCheckedAt: string;
   previousReleaseDate?: string | null; // set by refresh when the date moved (shown for 14 days)
@@ -127,7 +131,7 @@ RELEASE_REGION=US      # default country until one is picked in the app
 ```
 npm install
 npm run dev        # http://localhost:3000
-npm test           # vitest (59 tests)
+npm test           # vitest (72 tests)
 npm run lint
 npm run build
 ```
@@ -142,6 +146,7 @@ npm run build
 - Keep normalizers pure (no fetch, no `Date.now()`: pass `today`/`now` in) so they stay testable.
 - Keep components small; client components only where interactivity is needed.
 - There is one accent color. Media types are distinguished by glyph (`TypeIcon`), not by color. Errors use the accent red with bold weight (there is no separate error color).
-- Motion: one load sequence only (`.spin-in` on the film leader, `.rise` staggered via `--i` on rows/tiles) plus hover tilts on posters; all disabled under `prefers-reduced-motion`.
+- Motion: one load sequence (`.spin-in` on the film leader, `.rise` staggered via `--i` on rows/tiles), hover tilts on posters, and the one continuous animation: the Next Up scene. All disabled under `prefers-reduced-motion` (the scene then draws one still frame).
+- **Next Up scene**: the hero block is split along a rising curve (`CUT` in `NextUpHero.tsx`, a quadratic Bézier; clip-path polygon + gold `--trim` seam). Red gradient above, `HeroScene` below: the title's `backdropUrl` with a slow CSS pan (`.scene-pan`) and a canvas particle effect for its `mood` (embers / snow / rain / stars / magic / dust, picked by `pickMood()` in `lib/mood.ts` from TMDB genres or RAWG genre + tag slugs). The canvas pauses when the tab is hidden or the block is off screen. Inside `.hero-block` the type is always light, in both themes.
 - Hero numbers are sized in container units (`@container` + `cqw`) so a 3-digit day count always fits. Don't size them with `vw`.
 - Before saying a feature works, run the tests and open the app in the browser to check it.

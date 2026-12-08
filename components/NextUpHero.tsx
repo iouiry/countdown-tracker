@@ -3,20 +3,49 @@
 import { formatRelease, localMidnight } from "@/lib/dates";
 import type { ReleaseItem } from "@/lib/types";
 import { Poster, TypeMark } from "./bits";
+import { HeroScene } from "./HeroScene";
 import { FilmLeader, HeroClock, WaitCaption } from "./Countdown";
 import { DateMovedNote } from "./ReleaseCard";
 
 /**
- * The soonest exact-dated release on a solid red block (navy type, like the
- * "Crows Red" swatch): film-leader dial with the day count, then the title and
- * the rest of the clock. The poster is pinned over the block's top-right corner.
+ * The split's curve, rising from low on the left edge to the top-right corner:
+ * a quadratic Bézier in the block's own 0..1 box. The red half sits above it,
+ * the moving scene (HeroScene) below.
+ */
+const CUT = { start: [0, 0.9], control: [0.62, 0.7], end: [1, 0] } as const;
+
+function cutPoints(steps = 24): [number, number][] {
+  const { start: a, control: c, end: b } = CUT;
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    const u = 1 - t;
+    return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
+  });
+}
+
+const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
+const SCENE_CLIP = `polygon(${[...cutPoints(), [1, 1], [0, 1]].map(([x, y]) => `${pct(x)} ${pct(y)}`).join(", ")})`;
+const SEAM_PATH = `M${CUT.start.join(" ")} Q${CUT.control.join(" ")} ${CUT.end.join(" ")}`;
+
+/**
+ * The soonest exact-dated release on a block split along a rising curve: a red
+ * gradient above, the title's artwork with a genre-matched particle effect
+ * below, and a gold seam between. Film-leader dial with the day count, then
+ * the title and the rest of the clock. The poster is pinned over the
+ * block's top-right corner.
  */
 export function NextUpHero({ item, onRemove }: { item: ReleaseItem; onRemove: (item: ReleaseItem) => void }) {
   const target = item.releaseDate ? localMidnight(item.releaseDate) : null;
   if (!target) return null;
   return (
     <section aria-label="Next up" className="relative mt-2 lg:mt-10">
-      <div className="relative overflow-hidden bg-accent text-paper">
+      <div className="hero-block relative overflow-hidden text-paper">
+        <div aria-hidden className="absolute inset-0" style={{ clipPath: SCENE_CLIP }}>
+          <HeroScene backdropUrl={item.backdropUrl ?? item.posterUrl} mood={item.mood ?? "dust"} />
+        </div>
+        <svg aria-hidden viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 size-full pointer-events-none">
+          <path d={SEAM_PATH} fill="none" stroke="var(--trim)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+        </svg>
         <div className="relative grid gap-8 p-6 sm:p-10 md:grid-cols-[auto_1fr] items-center lg:pr-56">
           <div className="justify-self-center md:justify-self-start flex flex-col items-center gap-3">
             <FilmLeader target={target} startMs={Date.parse(item.addedAt)} />

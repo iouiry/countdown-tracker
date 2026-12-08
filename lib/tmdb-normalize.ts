@@ -1,4 +1,5 @@
 import { statusOn } from "./dates";
+import { pickMood } from "./mood";
 import { itemKey, type ReleaseItem, type SearchResult } from "./types";
 
 /** Minimal shapes of the TMDB v3 responses we use. */
@@ -13,11 +14,18 @@ export interface TmdbMovie {
   title: string;
   overview?: string;
   poster_path?: string | null;
+  backdrop_path?: string | null;
+  genres?: TmdbGenre[];
   release_date?: string;
   status?: string;
   release_dates?: {
     results: { iso_3166_1: string; release_dates: TmdbReleaseDate[] }[];
   };
+}
+
+export interface TmdbGenre {
+  id: number;
+  name: string;
 }
 
 export interface TmdbEpisode {
@@ -32,6 +40,8 @@ export interface TmdbTv {
   name: string;
   overview?: string;
   poster_path?: string | null;
+  backdrop_path?: string | null;
+  genres?: TmdbGenre[];
   first_air_date?: string;
   last_air_date?: string | null;
   status?: string; // "Returning Series" | "Planned" | "In Production" | "Ended" | "Canceled" | "Pilot"
@@ -53,6 +63,13 @@ const IMG_BASE = "https://image.tmdb.org/t/p/w342";
 export function tmdbPoster(path?: string | null): string | null {
   return path ? `${IMG_BASE}${path}` : null;
 }
+
+/** Wide enough for the hero's scene half without being a full-size download. */
+export function tmdbBackdrop(path?: string | null): string | null {
+  return path ? `https://image.tmdb.org/t/p/w1280${path}` : null;
+}
+
+const genreNames = (genres?: TmdbGenre[]) => (genres ?? []).map((g) => g.name);
 
 const dateOnly = (s?: string | null) => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null);
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -132,6 +149,8 @@ export function normalizeMovie(
     status: statusOn(releaseDate, precision, todayISO),
     region,
     overview: movie.overview || undefined,
+    backdropUrl: tmdbBackdrop(movie.backdrop_path),
+    mood: pickMood(genreNames(movie.genres)),
     addedAt: nowISO,
     lastCheckedAt: nowISO,
   };
@@ -182,6 +201,8 @@ export function normalizeTv(tv: TmdbTv, todayISO: string, nowISO: string): Relea
     releaseLabel,
     status: ended ? "released" : statusOn(releaseDate, precision, todayISO),
     overview: tv.overview || undefined,
+    backdropUrl: tmdbBackdrop(tv.backdrop_path),
+    mood: pickMood(genreNames(tv.genres)),
     addedAt: nowISO,
     lastCheckedAt: nowISO,
   };

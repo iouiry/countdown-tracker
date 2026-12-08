@@ -1,3 +1,5 @@
+import type { Mood } from "./mood";
+
 export type MediaType = "movie" | "tv" | "game";
 export type Source = "tmdb" | "rawg";
 export type DatePrecision = "day" | "month" | "quarter" | "year" | "tba";
@@ -23,6 +25,10 @@ export interface ReleaseItem {
   /** Movies only: the country (ISO 3166-1) the date was picked for. */
   region?: string;
   overview?: string;
+  /** Wide artwork for the hero's moving scene (TMDB backdrop / RAWG art). */
+  backdropUrl?: string | null;
+  /** The hero's background effect, from the title's genres (lib/mood.ts). */
+  mood?: Mood;
   addedAt: string; // ISO timestamp
   lastCheckedAt: string; // ISO timestamp
   /** Set when a refresh detected that the release date moved. */
