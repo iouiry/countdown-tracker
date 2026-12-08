@@ -88,7 +88,8 @@ export function NextUpHero({
           </div>
         </div>
         {/* The hero item isn't repeated in the list below, so it needs its own controls. */}
-        <div className="absolute bottom-4 right-4 flex items-center gap-1">
+        {/* Below lg the buttons sit in their own row so they never cover the countdown labels. */}
+        <div className="relative flex flex-wrap items-center justify-end gap-1 px-3 pb-3 -mt-2 lg:absolute lg:bottom-4 lg:right-4 lg:p-0 lg:mt-0">
           <button
             type="button"
             onClick={() => openDetails({ ...item, onWatchlist: true })}
