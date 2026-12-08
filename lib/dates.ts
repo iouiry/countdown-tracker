@@ -158,6 +158,26 @@ export function horizonOf(
   return "later";
 }
 
+/** Only an exact date still ahead can lead the Next Up block (it needs a live clock). */
+export function canLead(item: Pick<ReleaseItem, "releaseDate" | "precision" | "status">, now: number): boolean {
+  return item.precision === "day" && horizonOf(item, now) !== "released";
+}
+
+/**
+ * The Next Up item: the pinned one while it can lead (exact date, not out
+ * yet), else the soonest that can. `sorted` is soonest-first.
+ */
+export function pickHero<T extends Pick<ReleaseItem, "key" | "releaseDate" | "precision" | "status">>(
+  sorted: readonly T[],
+  pinnedKey: string | null | undefined,
+  now: number,
+): { item: T; pinned: boolean } | undefined {
+  const pinned = pinnedKey ? sorted.find((i) => i.key === pinnedKey) : undefined;
+  if (pinned && canLead(pinned, now)) return { item: pinned, pinned: true };
+  const soonest = sorted.find((i) => canLead(i, now));
+  return soonest && { item: soonest, pinned: false };
+}
+
 /** Sort key: soonest first; approximate dates sort by the start of their period. */
 export function sortValue(item: Pick<ReleaseItem, "releaseDate" | "precision">): number {
   if (!item.releaseDate || item.precision === "tba") return Number.POSITIVE_INFINITY;

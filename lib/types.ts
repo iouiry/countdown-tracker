@@ -60,6 +60,8 @@ export interface KeyStatus {
   tmdb: boolean;
   rawg: boolean;
   region: string;
+  /** Watchlist key pinned to the Next Up block (null = the soonest). Only from /api/status. */
+  pinnedKey?: string | null;
 }
 
 export function itemKey(type: MediaType, source: Source, sourceId: string | number): string {

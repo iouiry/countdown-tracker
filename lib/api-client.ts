@@ -53,6 +53,9 @@ export const api = {
   discover: (type: MediaType) =>
     call<{ results: SearchResult[]; worldwide?: boolean }>(`/api/discover?type=${type}`),
 
+  /** Pin a title to the Next Up block; null unpins (back to the soonest). */
+  setPin: (key: string | null) => call<{ pinnedKey: string | null }>("/api/pin", jsonBody({ key })),
+
   setRegion: (region: string) =>
     call<RefreshResult & { region: string }>("/api/region", jsonBody({ region })),
 };

@@ -3,6 +3,7 @@ import {
   countdownParts,
   countdownTarget,
   formatRelease,
+  pickHero,
   horizonOf,
   localMidnight,
   periodEnd,
@@ -173,5 +174,39 @@ describe("waitProgress", () => {
 
   it("is 0 when the start time can't be read", () => {
     expect(waitProgress(Number.NaN, target, start)).toBe(0);
+  });
+});
+
+describe("pickHero", () => {
+  const NOW = new Date(2026, 11, 8, 12).getTime();
+  const item = (key: string, releaseDate: string | null, precision: "day" | "quarter" | "tba" = "day") => ({
+    key,
+    releaseDate,
+    precision,
+    status: "upcoming" as const,
+  });
+  const soon = item("game:rawg:1", "2026-12-11");
+  const later = item("movie:tmdb:2", "2026-12-18");
+  const vague = item("game:rawg:3", "2027-07-01", "quarter");
+  const out = item("movie:tmdb:4", "2026-12-01");
+  const sorted = [out, soon, later, vague];
+
+  it("shows the soonest upcoming exact date when nothing is pinned", () => {
+    expect(pickHero(sorted, null, NOW)).toEqual({ item: soon, pinned: false });
+  });
+
+  it("shows the pinned item even when another is sooner", () => {
+    expect(pickHero(sorted, later.key, NOW)).toEqual({ item: later, pinned: true });
+  });
+
+  it("ignores a pin that can't lead: released, vague date, or no longer on the list", () => {
+    expect(pickHero(sorted, out.key, NOW)).toEqual({ item: soon, pinned: false });
+    expect(pickHero(sorted, vague.key, NOW)).toEqual({ item: soon, pinned: false });
+    expect(pickHero(sorted, "movie:tmdb:999", NOW)).toEqual({ item: soon, pinned: false });
+  });
+
+  it("the pin falls back once its release day arrives", () => {
+    const releaseDay = new Date(2026, 11, 18, 0, 0, 1).getTime();
+    expect(pickHero([later], later.key, releaseDay)).toBeUndefined();
   });
 });

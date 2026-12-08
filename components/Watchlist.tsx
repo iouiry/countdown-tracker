@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
-import { HORIZON_ORDER, HORIZON_TITLES, horizonOf, sortValue, type Horizon } from "@/lib/dates";
+import { HORIZON_ORDER, HORIZON_TITLES, canLead, horizonOf, pickHero, sortValue, type Horizon } from "@/lib/dates";
 import type { KeyStatus, MediaType, ReleaseItem } from "@/lib/types";
 import { GroupHeading, TypeIcon } from "./bits";
 import { NextUpHero } from "./NextUpHero";
@@ -29,6 +29,7 @@ export function Watchlist() {
   const [refreshing, setRefreshing] = useState(false);
   const [refreshNote, setRefreshNote] = useState<{ text: string; error: boolean } | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
 
   async function runRefresh(force: boolean) {
     setRefreshing(true);
@@ -55,6 +56,7 @@ export function Watchlist() {
         if (cancelled) return;
         setItems(list);
         setStatus(keys);
+        setPinnedKey(keys.pinnedKey ?? null);
         if (list.length) await runRefresh(false);
       } catch (e) {
         if (!cancelled) setLoadError(errorMessage(e));
@@ -88,6 +90,18 @@ export function Watchlist() {
     }
   }
 
+  /** Pin a title to the Next Up block, or null to go back to the soonest. */
+  async function pin(key: string | null) {
+    const prev = pinnedKey;
+    setPinnedKey(key);
+    try {
+      await api.setPin(key);
+    } catch (e) {
+      setPinnedKey(prev);
+      setRefreshNote({ text: `Couldn't ${key ? "pin" : "unpin"} that title: ${errorMessage(e)}`, error: true });
+    }
+  }
+
   const added = (item: ReleaseItem) =>
     setItems((prev) => (prev?.some((i) => i.key === item.key) ? prev : [...(prev ?? []), item]));
 
@@ -95,9 +109,12 @@ export function Watchlist() {
   const sorted = [...visible].sort((a, b) => sortValue(a) - sortValue(b));
 
   let hero: ReleaseItem | undefined;
+  let heroPinned = false;
   const groups = new Map<Horizon, ReleaseItem[]>();
   if (now !== null) {
-    hero = sorted.find((i) => i.precision === "day" && horizonOf(i, now) !== "released");
+    const pick = pickHero(sorted, pinnedKey, now);
+    hero = pick?.item;
+    heroPinned = pick?.pinned ?? false;
     for (const item of sorted) {
       if (item === hero) continue;
       const h = horizonOf(item, now);
@@ -137,7 +154,7 @@ export function Watchlist() {
         </section>
       ) : (
         <>
-          {hero && <NextUpHero item={hero} onRemove={remove} />}
+          {hero && <NextUpHero item={hero} pinned={heroPinned} onRemove={remove} onUnpin={() => pin(null)} />}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
@@ -181,7 +198,13 @@ export function Watchlist() {
               <GroupHeading id={`group-${h}`} title={HORIZON_TITLES[h]} count={groups.get(h)!.length} />
               <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-5 gap-y-10">
                 {groups.get(h)!.map((item) => (
-                  <ReleaseCard key={item.key} item={item} index={rowIndex++} onRemove={remove} />
+                  <ReleaseCard
+                    key={item.key}
+                    item={item}
+                    index={rowIndex++}
+                    onRemove={remove}
+                    onPin={canLead(item, now!) ? () => pin(item.key) : undefined}
+                  />
                 ))}
               </div>
             </section>

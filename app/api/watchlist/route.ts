@@ -1,6 +1,7 @@
 import { connection, type NextRequest } from "next/server";
 import { errorResponse } from "@/lib/server/errors";
 import { fetchItem } from "@/lib/server/items";
+import { currentPin, savePin } from "@/lib/server/pin";
 import { currentRegion } from "@/lib/server/region";
 import { readWatchlist, updateWatchlist } from "@/lib/server/storage";
 import { itemKey, sourceFor, type MediaType } from "@/lib/types";
@@ -44,5 +45,6 @@ export async function DELETE(req: NextRequest) {
   const key = req.nextUrl.searchParams.get("key");
   if (!key) return Response.json({ error: { message: "Missing ?key=" } }, { status: 400 });
   const items = await updateWatchlist((list) => list.filter((i) => i.key !== key));
+  if ((await currentPin()) === key) await savePin(null);
   return Response.json({ items });
 }

@@ -15,6 +15,8 @@ const SETTINGS_FILE = path.join(DIR, "settings.json");
 export interface Settings {
   /** Country for movie release dates (ISO 3166-1). Unset = RELEASE_REGION. */
   region?: string;
+  /** Watchlist key shown in the Next Up block instead of the soonest release. */
+  pinnedKey?: string;
 }
 
 export async function readWatchlist(): Promise<ReleaseItem[]> {

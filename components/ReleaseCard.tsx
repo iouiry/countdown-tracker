@@ -60,15 +60,31 @@ function Sticker({ item }: { item: ReleaseItem }) {
   );
 }
 
+/** Poster buttons show on hover / focus, and always on touch screens. */
+const TILE_CONTROL = "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity";
+
+/** A push pin: "show this one in Next up". */
+export function PinIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={className} aria-hidden>
+      <path d="M5.5 1.5h5l-.8 4.2 2.3 2.8H4l2.3-2.8z" fill="currentColor" />
+      <path d="M8 8.5v6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** A watchlist tile: big poster with a day-count sticker, then the details and the ticking clock. */
 export function ReleaseCard({
   item,
   index = 0,
   onRemove,
+  onPin,
 }: {
   item: ReleaseItem;
   index?: number;
   onRemove: (item: ReleaseItem) => void;
+  /** Set when the item can lead the Next Up block (exact date still ahead). */
+  onPin?: () => void;
 }) {
   const now = useNow();
   const target = countdownTarget(item);
@@ -86,10 +102,21 @@ export function ReleaseCard({
           className="w-full aspect-[2/3] rounded-sm transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
         />
         <Sticker item={item} />
+        {onPin && (
+          <button
+            type="button"
+            onClick={onPin}
+            className={`absolute top-2 left-2 size-8 grid place-items-center bg-paper/85 text-ink hover:bg-accent hover:text-paper ${TILE_CONTROL}`}
+            aria-label={`Show ${item.title} in Next up`}
+            title="Show in Next up"
+          >
+            <PinIcon className="size-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onRemove(item)}
-          className="absolute top-2 right-2 size-8 grid place-items-center bg-paper/85 text-ink hover:bg-accent hover:text-paper opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity"
+          className={`absolute top-2 right-2 size-8 grid place-items-center bg-paper/85 text-ink hover:bg-accent hover:text-paper ${TILE_CONTROL}`}
           aria-label={`Remove ${item.title}`}
           title="Remove from watchlist"
         >

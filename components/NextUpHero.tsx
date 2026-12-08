@@ -5,7 +5,7 @@ import type { ReleaseItem } from "@/lib/types";
 import { Poster, TypeMark } from "./bits";
 import { HeroScene } from "./HeroScene";
 import { FilmLeader, HeroClock, WaitCaption } from "./Countdown";
-import { DateMovedNote } from "./ReleaseCard";
+import { DateMovedNote, PinIcon } from "./ReleaseCard";
 
 /**
  * The split's curve, rising from low on the left edge to the top-right corner:
@@ -34,7 +34,18 @@ const SEAM_PATH = `M${CUT.start.join(" ")} Q${CUT.control.join(" ")} ${CUT.end.j
  * the title and the rest of the clock. The poster is pinned over the
  * block's top-right corner.
  */
-export function NextUpHero({ item, onRemove }: { item: ReleaseItem; onRemove: (item: ReleaseItem) => void }) {
+export function NextUpHero({
+  item,
+  pinned,
+  onRemove,
+  onUnpin,
+}: {
+  item: ReleaseItem;
+  /** Chosen by the user rather than the soonest release. */
+  pinned: boolean;
+  onRemove: (item: ReleaseItem) => void;
+  onUnpin: () => void;
+}) {
   const target = item.releaseDate ? localMidnight(item.releaseDate) : null;
   if (!target) return null;
   return (
@@ -53,7 +64,10 @@ export function NextUpHero({ item, onRemove }: { item: ReleaseItem; onRemove: (i
           </div>
           <div className="min-w-0 flex flex-col gap-5">
             <div>
-              <p className="kicker">Next up</p>
+              <p className="kicker">
+                {pinned && <PinIcon className="size-3.5 -mr-1.5" />}
+                {pinned ? "Pinned" : "Next up"}
+              </p>
               <h2 className="headline text-5xl sm:text-7xl mt-3 text-balance">{item.title}</h2>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <TypeMark type={item.type} tone="paper" />
@@ -67,18 +81,32 @@ export function NextUpHero({ item, onRemove }: { item: ReleaseItem; onRemove: (i
             </div>
           </div>
         </div>
-        {/* The hero item isn't repeated in the list below, so it needs its own remove control. */}
-        <button
-          type="button"
-          onClick={() => onRemove(item)}
-          className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-paper-muted hover:bg-paper hover:text-ink"
-          aria-label={`Remove ${item.title}`}
-        >
-          <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
-            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-          Remove
-        </button>
+        {/* The hero item isn't repeated in the list below, so it needs its own controls. */}
+        <div className="absolute bottom-4 right-4 flex items-center gap-1">
+          {pinned && (
+            <button
+              type="button"
+              onClick={onUnpin}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-paper-muted hover:bg-paper hover:text-ink"
+              aria-label={`Unpin ${item.title}`}
+              title="Show the soonest release here again"
+            >
+              <PinIcon className="size-3.5" />
+              Unpin
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onRemove(item)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-paper-muted hover:bg-paper hover:text-ink"
+            aria-label={`Remove ${item.title}`}
+          >
+            <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            Remove
+          </button>
+        </div>
       </div>
       <div className="hidden lg:block absolute right-10 -top-8 rotate-3 rise" style={{ "--i": 0 } as React.CSSProperties}>
         <Poster
