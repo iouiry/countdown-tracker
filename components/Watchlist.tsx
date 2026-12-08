@@ -6,8 +6,8 @@ import { api, errorMessage } from "@/lib/api-client";
 import { HORIZON_ORDER, HORIZON_TITLES, canLead, horizonOf, pickHero, sortValue, type Horizon } from "@/lib/dates";
 import type { KeyStatus, MediaType, ReleaseItem } from "@/lib/types";
 import { GroupHeading, TypeIcon } from "./bits";
-import { ITEM_UPDATED_EVENT } from "./NotesEditor";
-import { hasTag, tagsInUse } from "@/lib/notes";
+import { ITEM_UPDATED_EVENT } from "./TagsEditor";
+import { hasTag, tagsInUse } from "@/lib/tags";
 import { NextUpHero } from "./NextUpHero";
 import { REGION_EVENT, type RegionChange } from "./RegionPicker";
 import { ReleaseCard } from "./ReleaseCard";
@@ -81,7 +81,7 @@ export function Watchlist() {
     return () => window.removeEventListener(REGION_EVENT, onRegion);
   }, []);
 
-  // A note or tags were saved in the details panel.
+  // Tags were saved in the details panel.
   useEffect(() => {
     const onUpdated = (e: Event) => {
       const item = (e as CustomEvent<ReleaseItem>).detail;

@@ -1,11 +1,10 @@
 /**
- * Your own notes and tags on a watchlist item. Pure, so it is unit-tested;
- * the server runs every save through these.
+ * Your own tags on a watchlist item. Pure, so it is unit-tested; the server
+ * runs every save through cleanTags.
  */
 
 export const MAX_TAGS = 8;
 export const MAX_TAG_LENGTH = 24;
-export const MAX_NOTE_LENGTH = 1000;
 
 /** Offered in the tag picker before you have made any of your own. */
 export const SUGGESTED_TAGS = ["Cinema", "Watch with friends", "Pre-order"] as const;
@@ -28,13 +27,6 @@ export function cleanTags(input: unknown): string[] {
     if (out.length === MAX_TAGS) break;
   }
   return out;
-}
-
-/** Trimmed and capped; an empty note is no note (undefined). */
-export function cleanNote(input: unknown): string | undefined {
-  if (typeof input !== "string") return undefined;
-  const note = input.replace(/\r\n/g, "\n").trim().slice(0, MAX_NOTE_LENGTH).trim();
-  return note || undefined;
 }
 
 /** Every tag in use, most used first, then A–Z; for the filter row and the picker. */

@@ -29,9 +29,7 @@ export interface ReleaseItem {
   backdropUrl?: string | null;
   /** The hero's background effect, from the title's genres (lib/mood.ts). */
   mood?: Mood;
-  /** Your own note ("Book IMAX seats"), see lib/notes.ts. */
-  note?: string;
-  /** Your own tags ("Cinema", "Pre-order"), see lib/notes.ts. */
+  /** Your own tags ("Cinema", "Pre-order"), see lib/tags.ts. */
   tags?: string[];
   addedAt: string; // ISO timestamp
   lastCheckedAt: string; // ISO timestamp

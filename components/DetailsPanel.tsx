@@ -7,9 +7,9 @@ import { regionName } from "@/lib/regions";
 import type { DatePrecision, ItemDetails, MediaType, Trailer, WatchProvider } from "@/lib/types";
 import { Poster, TYPE_NAMES, TypeIcon } from "./bits";
 import { HmsCountdown } from "./Countdown";
-import { NotesEditor } from "./NotesEditor";
+import { TagsEditor } from "./TagsEditor";
 import { useNow } from "./useNow";
-import { tagsInUse } from "@/lib/notes";
+import { tagsInUse } from "@/lib/tags";
 
 /** What the panel can show straight away, before the details load. */
 export interface DetailsTarget {
@@ -22,9 +22,8 @@ export interface DetailsTarget {
   releaseLabel?: string;
   /** Wide artwork, shown where the video goes when there's no trailer. */
   backdropUrl?: string | null;
-  /** On the watchlist: then your note and tags can be edited here. */
+  /** On the watchlist: then your tags can be edited here. */
   onWatchlist?: boolean;
-  note?: string;
   tags?: string[];
 }
 
@@ -150,10 +149,10 @@ function Panel({
           </div>
         </header>
 
-        {/* One fixed spot, so it never remounts (and loses typing) when the details arrive. */}
+        {/* One fixed spot, so it never remounts (and loses a half-typed tag) when the details arrive. */}
         {target.onWatchlist && (
           <div className="max-w-2xl">
-            <NotesEditor itemKey={target.key} initialNote={target.note ?? ""} initialTags={target.tags ?? []} knownTags={knownTags} />
+            <TagsEditor itemKey={target.key} initialTags={target.tags ?? []} knownTags={knownTags} />
           </div>
         )}
 

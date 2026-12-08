@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanNote, cleanTags, hasTag, MAX_TAGS, tagsInUse } from "@/lib/notes";
+import { cleanTags, hasTag, MAX_TAGS, tagsInUse } from "@/lib/tags";
 import { mergeRefreshed } from "@/lib/server/items";
 import { normalizeTv } from "@/lib/tmdb-normalize";
 
@@ -19,18 +19,6 @@ describe("cleanTags", () => {
   });
 });
 
-describe("cleanNote", () => {
-  it("trims and turns an empty note into no note", () => {
-    expect(cleanNote("  Book IMAX seats \r\n with Sam ")).toBe("Book IMAX seats \n with Sam");
-    expect(cleanNote("   ")).toBeUndefined();
-    expect(cleanNote(5)).toBeUndefined();
-  });
-
-  it("caps the length", () => {
-    expect(cleanNote("a".repeat(1500))).toHaveLength(1000);
-  });
-});
-
 describe("tagsInUse / hasTag", () => {
   const items = [{ tags: ["Cinema", "Pre-order"] }, { tags: ["cinema"] }, {}, { tags: ["Alone"] }];
 
@@ -44,10 +32,10 @@ describe("tagsInUse / hasTag", () => {
   });
 });
 
-describe("refresh keeps your notes and tags", () => {
-  it("mergeRefreshed carries note and tags over from the saved item", () => {
-    const old = { ...normalizeTv({ id: 1, name: "T" }, "2026-12-08", "2026-12-01T00:00:00.000Z"), note: "Watch weekly", tags: ["Cinema"] };
+describe("refresh keeps your tags", () => {
+  it("mergeRefreshed carries tags over from the saved item", () => {
+    const old = { ...normalizeTv({ id: 1, name: "T" }, "2026-12-08", "2026-12-01T00:00:00.000Z"), tags: ["Cinema"] };
     const fresh = normalizeTv({ id: 1, name: "T" }, "2026-12-08", "2026-12-08T00:00:00.000Z");
-    expect(mergeRefreshed(old, fresh, Date.parse("2026-12-08T00:00:00Z"))).toMatchObject({ note: "Watch weekly", tags: ["Cinema"] });
+    expect(mergeRefreshed(old, fresh, Date.parse("2026-12-08T00:00:00Z"))).toMatchObject({ tags: ["Cinema"] });
   });
 });

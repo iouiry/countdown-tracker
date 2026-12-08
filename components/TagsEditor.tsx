@@ -1,42 +1,38 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
-import { cleanTags, hasTag, MAX_NOTE_LENGTH, MAX_TAG_LENGTH, MAX_TAGS, SUGGESTED_TAGS } from "@/lib/notes";
+import { cleanTags, hasTag, MAX_TAG_LENGTH, MAX_TAGS, SUGGESTED_TAGS } from "@/lib/tags";
 import type { ReleaseItem } from "@/lib/types";
 
-/** Fired on window after a note or tags were saved; detail = the updated item. */
+/** Fired on window after tags were saved; detail = the updated item. */
 export const ITEM_UPDATED_EVENT = "item-updated";
 
 type Save = { state: "idle" } | { state: "saving" } | { state: "saved" } | { state: "error"; message: string };
 
 /**
- * Your tags and note for a watchlist item, in the details panel. Tags save
- * as soon as they change; the note saves when you leave the box.
+ * Your tags for a watchlist item, in the details panel. They save as soon
+ * as they change.
  */
-export function NotesEditor({
+export function TagsEditor({
   itemKey,
-  initialNote,
   initialTags,
   knownTags,
 }: {
   itemKey: string;
-  initialNote: string;
   initialTags: string[];
   /** Tags used on other items, offered as suggestions. */
   knownTags: string[];
 }) {
   const [tags, setTags] = useState(initialTags);
   const [draft, setDraft] = useState("");
-  const [note, setNote] = useState(initialNote);
-  const [savedNote, setSavedNote] = useState(initialNote);
   const [save, setSave] = useState<Save>({ state: "idle" });
   const listId = useId();
 
-  async function persist(changes: { note?: string; tags?: string[] }) {
+  async function persist(next: string[]) {
     setSave({ state: "saving" });
     try {
-      const item = await api.annotate(itemKey, changes);
+      const item = await api.setTags(itemKey, next);
       window.dispatchEvent(new CustomEvent<ReleaseItem>(ITEM_UPDATED_EVENT, { detail: item }));
       setSave({ state: "saved" });
       return item;
@@ -50,44 +46,13 @@ export function NotesEditor({
     const prev = tags;
     const clean = cleanTags(next);
     setTags(clean);
-    if (!(await persist({ tags: clean }))) setTags(prev);
+    if (!(await persist(clean))) setTags(prev);
   }
 
   function addDraft() {
     if (draft.trim()) changeTags([...tags, draft]);
     setDraft("");
   }
-
-  async function saveNote() {
-    if (note.trim() === savedNote.trim()) return;
-    const item = await persist({ note });
-    if (item) setSavedNote(item.note ?? "");
-  }
-
-  // Save the note a moment after you stop typing, and once more if the panel
-  // closes before that (Esc right after typing).
-  const pending = useRef<{ note: string; dirty: boolean }>({ note, dirty: false });
-  useEffect(() => {
-    pending.current = { note, dirty: note.trim() !== savedNote.trim() };
-  }, [note, savedNote]);
-  useEffect(() => {
-    if (note.trim() === savedNote.trim()) return;
-    const t = setTimeout(saveNote, 800);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note, savedNote]);
-  useEffect(
-    () => () => {
-      const p = pending.current;
-      if (p.dirty) {
-        api.annotate(itemKey, { note: p.note }).then(
-          (item) => window.dispatchEvent(new CustomEvent<ReleaseItem>(ITEM_UPDATED_EVENT, { detail: item })),
-          () => undefined,
-        );
-      }
-    },
-    [itemKey],
-  );
 
   const suggestions = [...knownTags, ...SUGGESTED_TAGS].filter(
     (t, i, all) => !hasTag({ tags }, t) && all.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i,
@@ -97,7 +62,7 @@ export function NotesEditor({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="kicker text-accent flex-1">Your notes</h3>
+        <h3 className="kicker text-accent flex-1">Your tags</h3>
         <span aria-live="polite" className={`text-xs font-semibold ${save.state === "error" ? "text-accent" : "text-faint"}`}>
           {save.state === "saving" && "Saving…"}
           {save.state === "saved" && "Saved"}
@@ -171,20 +136,6 @@ export function NotesEditor({
           )}
         </>
       )}
-
-      <label className="sr-only" htmlFor={`${listId}-note`}>
-        Note
-      </label>
-      <textarea
-        id={`${listId}-note`}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        onBlur={saveNote}
-        maxLength={MAX_NOTE_LENGTH}
-        rows={3}
-        placeholder="A note for yourself, like who to go with or which edition to pre-order"
-        className="w-full resize-y border-2 border-ink bg-paper px-3 py-2 text-sm leading-relaxed placeholder:text-faint focus-visible:outline-offset-0"
-      />
     </section>
   );
 }

@@ -61,10 +61,10 @@ function Sticker({ item }: { item: ReleaseItem }) {
   );
 }
 
-/** Your tags under a tile, and a mark when there's a note (shown on hover). */
+/** Your tags under a tile (and in the Next Up block). */
 export function ItemTags({ item, tone = "ink" }: { item: ReleaseItem; tone?: "ink" | "paper" }) {
   const tags = item.tags ?? [];
-  if (!tags.length && !item.note) return null;
+  if (!tags.length) return null;
   const chip = tone === "ink" ? "bg-ink text-paper" : "bg-paper text-ink";
   return (
     <ul className="mt-1 flex flex-wrap items-center gap-1" aria-label="Your tags">
@@ -74,15 +74,6 @@ export function ItemTags({ item, tone = "ink" }: { item: ReleaseItem; tone?: "in
         </li>
       ))}
       {tags.length > 3 && <li className="text-xs font-bold opacity-70">+{tags.length - 3}</li>}
-      {item.note && (
-        <li title={item.note} className="inline-flex items-center gap-1 text-xs font-semibold opacity-80">
-          <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
-            <path d="M3 2.5h10v8l-3 3H3z M10 13.5v-3h3" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinejoin="round" />
-          </svg>
-          <span className="sr-only">Note: {item.note}</span>
-          Note
-        </li>
-      )}
     </ul>
   );
 }
