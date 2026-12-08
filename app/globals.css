@@ -6,6 +6,9 @@
  *   paper  Navy #0F1432  page, type on the red hero block
  *   ink    Gold #FFAA00  type, rules, pills, the poster fallback
  *   accent Red  #FF001E  the live signal: day counts, the hero block, active states, errors
+ * Light mode is the "away kit": the same roles on a cool white ground, navy
+ * type, a slightly deeper red for contrast, gold kept as trim (the chevrons).
+ * The theme is set on <html data-theme> by a script in app/layout.tsx.
  * Previous designs are saved in git as tags `design-premiere` and `design-signal`.
  */
 :root {
@@ -18,7 +21,21 @@
   --rule: rgb(255 170 0 / 0.28);
   --paper-muted: rgb(15 20 50 / 0.74);
   --paper-rule: rgb(15 20 50 / 0.28);
+  --trim: #ffaa00;
   color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --paper: #f4f5fa;
+  --ink: #0f1432;
+  --accent: #e0001b;
+  --accent-soft: rgb(224 0 27 / 0.1);
+  --muted: rgb(15 20 50 / 0.8);
+  --faint: rgb(15 20 50 / 0.64);
+  --rule: rgb(15 20 50 / 0.2);
+  --paper-muted: rgb(244 245 250 / 0.82);
+  --paper-rule: rgb(244 245 250 / 0.3);
+  color-scheme: light;
 }
 
 @theme inline {
@@ -119,9 +136,9 @@ body {
   initial-value: 0deg;
 }
 
-/* Gold, because the dial sits on the red hero block. Static: no per-second motion. */
+/* Gold trim in both themes, on the red hero block. Static: no per-second motion. */
 .leader-sweep {
-  background: conic-gradient(var(--ink) var(--sweep), transparent var(--sweep));
+  background: conic-gradient(var(--trim) var(--sweep), transparent var(--sweep));
 }
 
 /* ---------- Motion: one load sequence ---------- */
