@@ -46,13 +46,25 @@
 
 **Your next release, impossible to miss**
 
-<img src="docs/screenshots/watchlist.png" alt="The watchlist: a red Next Up card with a countdown dial for Path of Exile 2" width="100%">
+<img src="docs/screenshots/watchlist.png" alt="The watchlist: a pinned Next Up card for Path of Exile 2, red on the left and the game's artwork with drifting embers on the right" width="100%">
 
 <br><br>
 
 **Everything you're waiting for, side by side**
 
 <img src="docs/screenshots/grid.png" alt="Poster grid of upcoming movies, shows and games, each with a red day-count sticker" width="100%">
+
+<br><br>
+
+**Trailer, cast and where to watch, one click away**
+
+<img src="docs/screenshots/details.png" alt="The details panel for Avengers: Doomsday with the trailer, tags, story, cast and where to watch" width="100%">
+
+<br><br>
+
+**Prefer it light?**
+
+<img src="docs/screenshots/light.png" alt="The watchlist in light mode" width="100%">
 
 <br><br>
 
