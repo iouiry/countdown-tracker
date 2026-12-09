@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { normalizeRawgGame, rawgListResult, rawgPoster, type RawgGame } from "@/lib/rawg-normalize";
 import { mergeRefreshed, needsRegion } from "@/lib/server/items";
-import { normalizeMovie, normalizeTv, tmdbListResult, type TmdbMovie, type TmdbTv } from "@/lib/tmdb-normalize";
+import {
+  normalizeMovie,
+  normalizeTv,
+  tmdbListResult,
+  withPickedRelease,
+  type TmdbMovie,
+  type TmdbTv,
+} from "@/lib/tmdb-normalize";
 
 const TODAY = "2026-11-28";
 const NOW = "2026-11-28T15:00:00.000Z";
@@ -282,5 +289,25 @@ describe("needsRegion", () => {
   });
   it("never flags TV or games", () => {
     expect(needsRegion(normalizeTv(tv(), TODAY, NOW), "MA")).toBe(false);
+  });
+});
+
+describe("withPickedRelease", () => {
+  it("gives a Discover entry the same date the watchlist picks, not the primary date", () => {
+    const m = movie(); // primary 2027-05-01, US theatrical 2027-05-07, no MA dates
+    const listed = tmdbListResult({ id: m.id, title: m.title, release_date: m.release_date }, "movie", TODAY);
+    expect(listed.releaseDate).toBe("2027-05-01");
+    const item = normalizeMovie(m, "MA", TODAY, NOW);
+    const picked = withPickedRelease(listed, item);
+    expect(picked.releaseDate).toBe(item.releaseDate);
+    expect(picked.releaseDate).toBe("2027-05-07");
+    expect(picked.precision).toBe("day");
+    expect(picked.title).toBe(listed.title);
+  });
+
+  it("uses the country's own date when it has one", () => {
+    const m = movie();
+    const listed = tmdbListResult({ id: m.id, title: m.title, release_date: m.release_date }, "movie", TODAY);
+    expect(withPickedRelease(listed, normalizeMovie(m, "FR", TODAY, NOW)).releaseDate).toBe("2027-05-12");
   });
 });

@@ -4,6 +4,7 @@ import {
   normalizeMovie,
   normalizeTv,
   tmdbListResult,
+  withPickedRelease,
   type TmdbListItem,
   type TmdbMovie,
   type TmdbTv,
@@ -85,6 +86,27 @@ interface TmdbPage {
 const tmdbHasMore = (p: TmdbPage) => p.page < Math.min(p.total_pages, 500);
 
 /**
+ * List entries only carry TMDB's primary date, so each movie's date is
+ * re-picked from its full details with the watchlist's rules (getMovie,
+ * cached 12h and shared with the watchlist). Movies already out by that
+ * pick are dropped; a failed lookup keeps the primary date.
+ */
+async function withWatchlistDates(list: TmdbListItem[], region: string, today: string): Promise<SearchResult[]> {
+  const picked = await Promise.all(
+    list.map(async (m) => {
+      const listed = tmdbListResult(m, "movie", today);
+      try {
+        const item = await getMovie(String(m.id), region);
+        return item.status === "released" ? null : withPickedRelease(listed, item);
+      } catch {
+        return listed;
+      }
+    }),
+  );
+  return picked.filter((r): r is SearchResult => r !== null);
+}
+
+/**
  * `page` counts from 1. Page 1 decides whether the region has local dates;
  * later pages pass that answer back as `worldwide` so they continue the
  * same list.
@@ -109,7 +131,7 @@ export async function discoverMovies(
     );
     if (local.results.length || page > 1) {
       return {
-        results: local.results.map((m) => tmdbListResult(m, "movie", today)),
+        results: await withWatchlistDates(local.results, region, today),
         hasMore: tmdbHasMore(local),
         worldwide: false,
       };
@@ -123,7 +145,7 @@ export async function discoverMovies(
       page: String(page),
     }),
   );
-  return { results: world.results.map((m) => tmdbListResult(m, "movie", today)), hasMore: tmdbHasMore(world), worldwide: true };
+  return { results: await withWatchlistDates(world.results, region, today), hasMore: tmdbHasMore(world), worldwide: true };
 }
 
 export async function discoverTv(page = 1): Promise<DiscoverPage> {

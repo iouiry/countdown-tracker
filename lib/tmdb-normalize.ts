@@ -236,3 +236,12 @@ export function tmdbListResult(
     subtitle,
   };
 }
+
+/**
+ * A list entry carries only TMDB's primary `release_date`, which can differ
+ * from the date the watchlist picks for the user's country. Discover takes
+ * the date from the full movie (normalizeMovie) so both pages agree.
+ */
+export function withPickedRelease(result: SearchResult, item: ReleaseItem): SearchResult {
+  return { ...result, releaseDate: item.releaseDate, precision: item.precision };
+}
