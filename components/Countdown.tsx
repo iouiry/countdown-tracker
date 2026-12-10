@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { countdownParts, formatRelease, waitProgress } from "@/lib/dates";
 import type { DatePrecision } from "@/lib/types";
 import { useNow } from "./useNow";
@@ -82,12 +82,43 @@ export function HeroClock({ target }: { target: Date }) {
         <Fragment key={u.label}>
           {i > 0 && <span className={`numerals ${size} leading-none text-paper-rule px-[0.05em]`}>:</span>}
           <div className="flex flex-col">
-            <span className={`numerals ${size} leading-none text-paper`}>{u.value}</span>
+            <span className={`numerals ${size} leading-none text-paper`}>
+              {u.value.split("").map((d, j) => (
+                <RollingDigit key={j} value={d} />
+              ))}
+            </span>
             <span className="text-xs font-bold uppercase tracking-widest text-paper-muted mt-2">{u.label}</span>
           </div>
         </Fragment>
       ))}
     </div>
+  );
+}
+
+/**
+ * One digit of the Next Up clock. When it changes, the new digit rolls in
+ * from above while the old one drops out (CSS: .digit-in / .digit-out).
+ * Keyed by the value, so each change remounts and replays the roll.
+ */
+function RollingDigit({ value }: { value: string }) {
+  const [shown, setShown] = useState(value);
+  const [previous, setPrevious] = useState<string | null>(null);
+  if (shown !== value) {
+    // Adjusting state while rendering: React re-renders before painting.
+    setPrevious(shown);
+    setShown(value);
+  }
+  return (
+    <span className="digit">
+      {previous !== null && (
+        <span key={`out-${value}`} className="digit-out" aria-hidden>
+          {previous}
+        </span>
+      )}
+      <span key={`in-${value}`} className={previous !== null ? "digit-in" : undefined}>
+        {value}
+      </span>
+    </span>
   );
 }
 

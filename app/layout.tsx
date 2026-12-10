@@ -40,6 +40,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <path d="M-20 166H180L210 -20" stroke="var(--trim)" />
             <path d="M-20 203H211L241 -20" stroke="var(--trim)" />
           </g>
+          {/* A light runs along each stripe in turn (.chev-spark; hidden under reduced motion). */}
+          <g strokeWidth="20" strokeLinejoin="miter" stroke="#F4F5FA">
+            <path className="chev-spark" style={{ "--i": 0 } as React.CSSProperties} d="M-20 92H118L148 -20" />
+            <path className="chev-spark" style={{ "--i": 1 } as React.CSSProperties} d="M-20 129H149L179 -20" />
+            <path className="chev-spark" style={{ "--i": 2 } as React.CSSProperties} d="M-20 166H180L210 -20" />
+            <path className="chev-spark" style={{ "--i": 3 } as React.CSSProperties} d="M-20 203H211L241 -20" />
+          </g>
         </svg>
         <header className="mx-auto w-full max-w-6xl px-4 sm:px-8 pt-[clamp(4.75rem,10.3vw+0.5rem,7.8rem)] flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           <Link href="/" className="headline text-[2.5rem] sm:text-6xl leading-[0.85]">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { THEME_KEY, type Theme } from "@/lib/theme";
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
@@ -33,6 +33,8 @@ function setTheme(next: Theme) {
  */
 export function ThemeToggle() {
   const theme = useSyncExternalStore<Theme | null>(subscribe, getTheme, () => null);
+  // Only a switch the user made turns the icon in; not the first paint.
+  const [switched, setSwitched] = useState(false);
 
   function toggle() {
     const next = theme === "light" ? "dark" : "light";
@@ -40,6 +42,7 @@ export function ThemeToggle() {
       localStorage.setItem(THEME_KEY, next);
     } catch {}
     setTheme(next);
+    setSwitched(true);
   }
 
   const label = theme === "light" ? "Switch to dark mode" : "Switch to light mode";
@@ -53,7 +56,11 @@ export function ThemeToggle() {
         title={theme ? label : undefined}
         className="grid place-items-center size-[1.875rem] sm:size-8 text-paper-muted hover:text-paper hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        {theme === "light" ? <MoonIcon /> : theme === "dark" ? <SunIcon /> : null}
+        {theme && (
+          <span key={theme} className={`grid place-items-center ${switched ? "icon-in" : ""}`}>
+            {theme === "light" ? <MoonIcon /> : <SunIcon />}
+          </span>
+        )}
       </button>
     </div>
   );

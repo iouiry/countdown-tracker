@@ -5,6 +5,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import type { MediaType, ReleaseItem, SearchResult, SourceError } from "@/lib/types";
 import { AddButton } from "./AddButton";
 import { Poster, TypeIcon } from "./bits";
+import { SlideHighlight } from "./SlideHighlight";
 
 type SearchType = "all" | MediaType;
 const SEARCH_TYPES: { value: SearchType; label: string }[] = [
@@ -85,22 +86,29 @@ export function SearchPanel({
             className="w-full bg-transparent pl-11 pr-3 py-2.5 text-[17px] placeholder:text-faint focus:outline-none caret-accent"
           />
         </label>
-        <div className="flex gap-1" role="group" aria-label="Search in">
-          {SEARCH_TYPES.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              aria-pressed={type === t.value}
-              onClick={() => setType(t.value)}
-              className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-extrabold uppercase tracking-wider whitespace-nowrap transition-colors ${
-                type === t.value ? "bg-ink text-paper" : "text-muted hover:text-ink hover:bg-rule"
-              }`}
-            >
-              {t.value !== "all" && <TypeIcon type={t.value} className="size-4" />}
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <SlideHighlight
+          activeIndex={SEARCH_TYPES.findIndex((t) => t.value === type)}
+          className="flex gap-1"
+          role="group"
+          aria-label="Search in"
+          render={(highlighted, styled) =>
+            SEARCH_TYPES.map((t, i) => (
+              <button
+                key={t.value}
+                type="button"
+                aria-pressed={highlighted ? undefined : type === t.value}
+                tabIndex={highlighted ? -1 : undefined}
+                onClick={() => setType(t.value)}
+                className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-extrabold uppercase tracking-wider whitespace-nowrap transition-colors ${
+                  highlighted || i === styled ? "bg-ink text-paper" : "text-muted hover:text-ink hover:bg-rule"
+                }`}
+              >
+                {t.value !== "all" && <TypeIcon type={t.value} className="size-4" />}
+                {t.label}
+              </button>
+            ))
+          }
+        />
       </div>
 
       {open && (

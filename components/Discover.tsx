@@ -7,6 +7,8 @@ import { formatRelease } from "@/lib/dates";
 import type { MediaType, ReleaseItem, SearchResult } from "@/lib/types";
 import { AddButton } from "./AddButton";
 import { Poster, TypeIcon } from "./bits";
+import { SlideHighlight } from "./SlideHighlight";
+import { Tilt } from "./Tilt";
 import { RelativeDate } from "./Countdown";
 import { REGION_EVENT, type RegionChange } from "./RegionPicker";
 
@@ -113,22 +115,30 @@ export function Discover() {
               : active.blurb}
           </p>
         </div>
-        <div className="flex gap-1 bg-ink p-1" role="tablist" aria-label="Category">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              role="tab"
-              aria-selected={tab === t.value}
-              onClick={() => setTab(t.value)}
-              className={`px-4 py-1.5 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider transition-colors ${
-                tab === t.value ? "bg-accent text-paper" : "text-paper-muted hover:text-paper"
-              }`}
-            >
-              <TypeIcon type={t.value} className="size-4" />
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <SlideHighlight
+          activeIndex={TABS.findIndex((t) => t.value === tab)}
+          className="flex gap-1 bg-ink p-1"
+          role="tablist"
+          aria-label="Category"
+          render={(highlighted, styled) =>
+            TABS.map((t, i) => (
+              <button
+                key={t.value}
+                type="button"
+                role={highlighted ? undefined : "tab"}
+                aria-selected={highlighted ? undefined : tab === t.value}
+                tabIndex={highlighted ? -1 : undefined}
+                onClick={() => setTab(t.value)}
+                className={`px-4 py-1.5 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider transition-colors ${
+                  highlighted || i === styled ? "bg-accent text-paper" : "text-paper-muted hover:text-paper"
+                }`}
+              >
+                <TypeIcon type={t.value} className="size-4" />
+                {t.label}
+              </button>
+            ))
+          }
+        />
       </div>
 
       <div className="border-t-2 border-ink" />
@@ -145,19 +155,19 @@ export function Discover() {
           {current.results.map((r, i) => (
             // --i restarts for each loaded page, so new tiles rise in right away.
             <li key={r.key} className="rise group flex flex-col gap-3" style={{ "--i": Math.min(i % 20, 15) } as React.CSSProperties}>
-              <div className="relative">
+              <Tilt>
                 <button type="button" onClick={() => openDetails(r)} className="block w-full cursor-pointer" aria-label={`${r.title}: details and trailer`}>
                   <Poster
                     src={r.posterUrl}
                     title={r.title}
-                    className="w-full aspect-[2/3] rounded-sm transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
+                    className="w-full aspect-[2/3] rounded-sm"
                   />
                 </button>
                 {/* Red date sticker with a gold offset shadow, slapped over the poster's bottom edge. */}
-                <span className="absolute -bottom-3 left-2 -rotate-2 bg-accent px-2.5 py-1 text-paper numerals text-xl leading-none shadow-[3px_3px_0_var(--ink)]">
+                <span className="sticker absolute -bottom-3 left-2 -rotate-2 bg-accent px-2.5 py-1 text-paper numerals text-xl leading-none shadow-[3px_3px_0_var(--ink)]">
                   <RelativeDate date={r.releaseDate} precision={r.precision} />
                 </span>
-              </div>
+              </Tilt>
               <div className="min-w-0 mt-2">
                 <p className="font-bold leading-snug line-clamp-2 text-ink" title={r.title}>
                   <button type="button" onClick={() => openDetails(r)} className="text-left hover:text-accent">

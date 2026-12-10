@@ -5,6 +5,7 @@ import type { ReleaseItem } from "@/lib/types";
 import { Poster, TypeIcon } from "./bits";
 import { HmsCountdown } from "./Countdown";
 import { openDetails } from "./DetailsPanel";
+import { Tilt } from "./Tilt";
 import { useNow } from "./useNow";
 
 export function DateMovedNote({ item, tone = "ink" }: { item: ReleaseItem; tone?: "ink" | "paper" }) {
@@ -51,7 +52,7 @@ function Sticker({ item }: { item: ReleaseItem }) {
   const s = stickerFor(item, now);
   return (
     <span
-      className={`absolute -bottom-3 left-2 -rotate-2 flex items-baseline gap-1.5 px-2.5 pt-1.5 pb-1 ${
+      className={`sticker absolute -bottom-3 left-2 -rotate-2 flex items-baseline gap-1.5 px-2.5 pt-1.5 pb-1 ${
         s.live ? "bg-accent text-paper shadow-[3px_3px_0_var(--ink)]" : "bg-ink text-paper shadow-[3px_3px_0_var(--accent)]"
       }`}
     >
@@ -113,7 +114,7 @@ export function ReleaseCard({
       className={`rise group relative flex flex-col gap-3 ${done ? "opacity-60" : ""}`}
       style={{ "--i": Math.min(index, 15) } as React.CSSProperties}
     >
-      <div className="relative">
+      <Tilt>
         <button
           type="button"
           onClick={() => openDetails({ ...item, onWatchlist: true })}
@@ -123,7 +124,7 @@ export function ReleaseCard({
           <Poster
             src={item.posterUrl}
             title={item.title}
-            className="w-full aspect-[2/3] rounded-sm transition-transform duration-300 group-hover:-rotate-1 group-hover:-translate-y-1"
+            className="w-full aspect-[2/3] rounded-sm"
           />
         </button>
         <Sticker item={item} />
@@ -149,7 +150,7 @@ export function ReleaseCard({
             <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
         </button>
-      </div>
+      </Tilt>
       <div className="min-w-0 mt-2 flex flex-col gap-1">
         <h3 className="font-bold leading-snug line-clamp-2 text-ink" title={item.title}>
           <button type="button" onClick={() => openDetails({ ...item, onWatchlist: true })} className="text-left hover:text-accent">
