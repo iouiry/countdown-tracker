@@ -54,6 +54,7 @@ All third-party API calls go through the **server**. API keys must never reach t
 
 ```
 app/
+  manifest.ts, favicon.ico, icon.svg, apple-icon.png  # app icon (source: docs/app-icon.svg)
   layout.tsx, globals.css    # shell, chevrons, fonts (Archivo + Albert Sans), tokens, TMDB/RAWG/IGDB attribution
   page.tsx                   # Watchlist (home) -> components/Watchlist
   discover/page.tsx          # Discover -> components/Discover
@@ -140,6 +141,8 @@ npm test           # vitest (93 tests)
 npm run lint
 npm run build
 ```
+
+**Installed app (Windows)**: `scripts/install-shortcuts.ps1` adds Desktop + Start menu shortcuts (`-Uninstall` removes them) that run `scripts/start-app.ps1`. The launcher rebuilds when any file in app/components/lib/public (or package.json, next.config.ts) is newer than `.next/BUILD_ID`, runs `next start -p 3210` hidden (pid in `data/app-server.pid`, logs in `data/app-server.log`), restarts it after a rebuild, and opens a Chrome (else Edge) `--app` window. `-Stop` stops the server. Both scripts target Windows PowerShell 5.1. Icon source: `docs/app-icon.svg` (rendered to `app/favicon.ico`, `app/icon.svg`, `app/apple-icon.png`, `public/icon-*.png`); `app/manifest.ts` is the web manifest. Next's .ico decoder needs RGBA PNG entries.
 
 ## Conventions and rules
 

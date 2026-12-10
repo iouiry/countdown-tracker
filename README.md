@@ -130,6 +130,17 @@ Open **http://localhost:3000** and start adding titles. 🍿
 > [!TIP]
 > No keys yet? The app still opens and tells you which keys are missing.
 
+**4. Optional: install it as an app on Windows**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\install-shortcuts.ps1
+```
+
+This adds a **Countdowns** icon to your Desktop and Start menu. Clicking it starts the app's server in the background (on port 3210, so it never clashes with `npm run dev`) and opens Countdowns in its own window, with no tabs or address bar. The first launch, and the first one after you update the code, takes about a minute to build; after that it opens in a few seconds.
+
+- Stop the background server: `powershell -File scripts\start-app.ps1 -Stop`
+- Remove the icons: `powershell -ExecutionPolicy Bypass -File scripts\install-shortcuts.ps1 -Uninstall`
+
 <br>
 
 ## 🔧 Under the hood
