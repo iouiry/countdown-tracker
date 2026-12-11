@@ -33,7 +33,7 @@ All third-party API calls go through the **server**. API keys must never reach t
 
 - TMDB images: `https://image.tmdb.org/t/p/w342{poster_path}`. IGDB covers: `https://images.igdb.com/igdb/image/upload/t_cover_big_2x/{image_id}.jpg` (528×748). RAWG has only landscape `background_image` (used when IGDB has no match or no keys); `rawgPoster()` rewrites it to the CDN crop URL `/media/crop/600/400/…` (undocumented, so `Poster` falls back to the original URL on error).
 - **Attribution required**: the footer shows "This product uses the TMDB API but is not endorsed or certified by TMDB" an active link crediting RAWG as the source of game data and images, and a link crediting IGDB for cover art (RAWG's terms require the link on every page that shows its data). TODO: add the official TMDB logo next to the TMDB notice.
-- Region for movie release dates: picked in the header ("Dates for", `RegionPicker`), saved in `data/settings.json` via `lib/server/region.ts`; `RELEASE_REGION` (ISO 3166-1, e.g. `US`) is only the default. The list is `lib/regions.ts` (TMDB's countries minus historical codes). TMDB has few local dates for smaller markets (Morocco rarely has any, and `/discover/movie?region=MA` is empty), so a movie with no theatrical/digital date for the region uses the US date, labelled `In theaters (US) · no MA date yet`; the primary `release_date` is the last resort (it can come from one bad country entry). Discover falls back to worldwide upcoming movies (`worldwide: true`) when the region has none. Discover movie dates are re-picked with the same rules as the watchlist (`getMovie` + `withPickedRelease`, so both pages show the same date); movies already out by that pick are left off. Timezone = the browser's local timezone.
+- Region for movie release dates: picked in the header ("Dates for", `RegionPicker`), saved in `data/settings.json` via `lib/server/region.ts`; `RELEASE_REGION` (ISO 3166-1, e.g. `US`) is only the default. The list is `lib/regions.ts` (TMDB's countries minus historical codes). TMDB has few local dates for smaller markets (Morocco rarely has any, and `/discover/movie?region=MA` is empty), so a movie with no theatrical/digital date for the region uses the US date, labelled `In theaters (US) · no MA date yet`; the primary `release_date` is the last resort (it can come from one bad country entry). Discover falls back to worldwide upcoming movies (`worldwide: true`) when the region has none. Discover movie dates are re-picked with the same rules as the watchlist (`getMovie` + `withPickedRelease`, so both pages show the same date); movies already out by that pick are left off. Discover's Sort (Most popular / Coming soonest / Furthest away / Title A–Z, `lib/discover-sort.ts`) reorders the popular lists in the browser: the APIs' own date sorts return mostly obscure titles (zero-popularity TV, unknown films). A sort other than popular first loads popular pages up to `SORT_POOL` (60) titles. Timezone = the browser's local timezone.
 - Before writing integration code, check the current API docs. Do not rely on memory for endpoint shapes; verify them against a real response.
 
 ## Tech stack
@@ -74,6 +74,7 @@ lib/
   rawg-normalize.ts          # RAWG JSON -> ReleaseItem (pure, tested)
   igdb-normalize.ts          # IGDB cover URL + match picking (pure, tested)
   mood.ts                    # genres/tags -> hero scene effect (pure, tested)
+  discover-sort.ts           # Discover sort options (pure, tested)
   tags.ts                    # your tags: cleaning, tags in use (pure, tested)
   details-normalize.ts       # TMDB/RAWG -> ItemDetails for the details panel (pure, tested)
   theme.ts                   # light/dark: localStorage key + pre-paint script
@@ -137,7 +138,7 @@ RELEASE_REGION=US      # default country until one is picked in the app
 ```
 npm install
 npm run dev        # http://localhost:3000
-npm test           # vitest (93 tests)
+npm test           # vitest (100 tests)
 npm run lint
 npm run build
 ```

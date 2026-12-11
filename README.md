@@ -34,7 +34,7 @@
 | 🌍 **Dates for your country** | Pick your country from the "Dates for" menu. Movies use local theater dates, and if a country has none yet the app tells you whose date it's showing. |
 | 🗓️ **Honest dates** | "Q3 2027", "2027" or "TBA" when that's all anyone knows. Never a fake countdown. |
 | 🔔 **Date-change alerts** | Release dates move all the time. The app re-checks every 12 hours and flags anything that slipped. |
-| ✨ **Discover** | Browse popular upcoming movies, new series and the most anticipated games, add them straight to your list, and press **Load more** to keep going. |
+| ✨ **Discover** | Browse popular upcoming movies, new series and the most anticipated games, add them straight to your list, and press **Load more** to keep going. Sort by most popular, coming soonest, furthest away or A–Z. |
 | 🌗 **Dark or light** | Dark by default, with a light mode one click away in the header. It follows your system setting until you choose. |
 | 📱 **Works on your phone** | The same poster wall, two titles per row. |
 
