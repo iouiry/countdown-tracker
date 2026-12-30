@@ -69,6 +69,10 @@ export const api = {
   details: async (key: string) =>
     (await call<{ details: ItemDetails }>(`/api/details?key=${encodeURIComponent(key)}`)).details,
 
+  /** The same, plus the title as the watchlist would save it (its date); null = couldn't be checked. */
+  detailsWithRelease: (key: string) =>
+    call<{ details: ItemDetails; release: ReleaseItem | null }>(`/api/details?key=${encodeURIComponent(key)}&release=1`),
+
   /** Pin a title to the Next Up block; null unpins (back to the soonest). */
   setPin: (key: string | null) => call<{ pinnedKey: string | null }>("/api/pin", jsonBody({ key })),
 

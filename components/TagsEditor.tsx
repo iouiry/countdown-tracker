@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
 import { cleanTags, hasTag, MAX_TAG_LENGTH, MAX_TAGS, SUGGESTED_TAGS } from "@/lib/tags";
 import type { ReleaseItem } from "@/lib/types";
@@ -28,6 +28,16 @@ export function TagsEditor({
   const [draft, setDraft] = useState("");
   const [save, setSave] = useState<Save>({ state: "idle" });
   const listId = useId();
+
+  // The same title can be open under the search bar and in the panel: keep both in step.
+  useEffect(() => {
+    const onUpdated = (e: Event) => {
+      const item = (e as CustomEvent<ReleaseItem>).detail;
+      if (item.key === itemKey) setTags(item.tags ?? []);
+    };
+    window.addEventListener(ITEM_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(ITEM_UPDATED_EVENT, onUpdated);
+  }, [itemKey]);
 
   async function persist(next: string[]) {
     setSave({ state: "saving" });

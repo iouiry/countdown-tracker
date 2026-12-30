@@ -34,7 +34,7 @@ export function openDetails(target: DetailsTarget) {
   window.dispatchEvent(new CustomEvent<DetailsTarget>(OPEN_EVENT, { detail: target }));
 }
 
-type Load = { key: string; details: ItemDetails } | { key: string; error: string } | null;
+export type Load = { key: string; details: ItemDetails } | { key: string; error: string } | null;
 
 /**
  * Mounted once in the layout. A native modal <dialog>, so Esc closes it and
@@ -217,8 +217,19 @@ function Panel({
 /**
  * A YouTube trailer shows its thumbnail first and only loads the player
  * (privacy-enhanced youtube-nocookie.com) when you press play.
+ * `compact`: for the small player under the search bar.
  */
-function TrailerPlayer({ load, title, backdropUrl }: { load: Load; title: string; backdropUrl: string | null }) {
+export function TrailerPlayer({
+  load,
+  title,
+  backdropUrl,
+  compact = false,
+}: {
+  load: Load;
+  title: string;
+  backdropUrl: string | null;
+  compact?: boolean;
+}) {
   const [playing, setPlaying] = useState(false);
   const details = load && "details" in load ? load.details : null;
   const trailer: Trailer | null = details?.trailer ?? null;
@@ -242,13 +253,13 @@ function TrailerPlayer({ load, title, backdropUrl }: { load: Load; title: string
             <img src={`https://i.ytimg.com/vi/${trailer.youtubeKey}/hqdefault.jpg`} alt="" className="absolute inset-0 size-full object-cover" />
             <span aria-hidden className="absolute inset-0 bg-linear-to-t from-[#0f1432]/85 via-[#0f1432]/10 to-transparent" />
             <span className="absolute inset-0 grid place-items-center">
-              <span className="size-20 sm:size-24 grid place-items-center bg-accent shadow-[6px_6px_0_var(--trim)] transition-transform group-hover:scale-105">
-                <svg viewBox="0 0 24 24" className="size-9 sm:size-10 ml-1" aria-hidden>
+              <span className={`grid place-items-center bg-accent transition-transform group-hover:scale-105 ${compact ? "size-14 shadow-[4px_4px_0_var(--trim)]" : "size-20 sm:size-24 shadow-[6px_6px_0_var(--trim)]"}`}>
+                <svg viewBox="0 0 24 24" className={`ml-1 ${compact ? "size-6" : "size-9 sm:size-10"}`} aria-hidden>
                   <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
                 </svg>
               </span>
             </span>
-            <span className="absolute right-5 bottom-4 left-5 sm:left-40 text-right font-bold text-lg drop-shadow">{trailer.name}</span>
+            <span className={`absolute text-right font-bold drop-shadow ${compact ? "inset-x-3 bottom-2 text-sm truncate" : "right-5 bottom-4 left-5 sm:left-40 text-lg"}`}>{trailer.name}</span>
           </button>
         ))}
 
@@ -266,7 +277,7 @@ function TrailerPlayer({ load, title, backdropUrl }: { load: Load; title: string
       {details && !trailer && (
         <div className="absolute inset-0 grid place-items-center p-6 text-center">
           <div className="flex flex-col items-center gap-4">
-            <p className="headline text-3xl sm:text-5xl">No trailer listed yet</p>
+            <p className={`headline ${compact ? "text-2xl" : "text-3xl sm:text-5xl"}`}>No trailer listed yet</p>
             <a
               href={details.trailerSearchUrl}
               target="_blank"
@@ -279,7 +290,7 @@ function TrailerPlayer({ load, title, backdropUrl }: { load: Load; title: string
         </div>
       )}
 
-      {trailer && details && !playing && (
+      {trailer && details && !playing && !compact && (
         <a
           href={details.trailerSearchUrl}
           target="_blank"
@@ -293,7 +304,7 @@ function TrailerPlayer({ load, title, backdropUrl }: { load: Load; title: string
   );
 }
 
-function WhereToWatch({ details, target }: { details: ItemDetails; target: DetailsTarget }) {
+export function WhereToWatch({ details, target }: { details: ItemDetails; target: DetailsTarget }) {
   if (details.type === "game") {
     return (
       <section>
@@ -397,7 +408,7 @@ function ArrowOut() {
   );
 }
 
-function runtime(minutes: number, type: MediaType): string {
+export function runtime(minutes: number, type: MediaType): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   const text = h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`;

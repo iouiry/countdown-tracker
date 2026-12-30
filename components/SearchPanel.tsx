@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
 import type { MediaType, ReleaseItem, SearchResult, SourceError } from "@/lib/types";
 import { AddButton } from "./AddButton";
 import { Poster, TypeIcon } from "./bits";
+import { SearchDetails } from "./SearchDetails";
 import { SlideHighlight } from "./SlideHighlight";
 
 type SearchType = "all" | MediaType;
@@ -16,10 +17,11 @@ const SEARCH_TYPES: { value: SearchType; label: string }[] = [
 ];
 
 export function SearchPanel({
-  watchKeys,
+  items,
   onAdded,
 }: {
-  watchKeys: Set<string>;
+  /** The watchlist: marks results you already have, and gives their saved date and tags. */
+  items: ReleaseItem[];
   onAdded: (item: ReleaseItem) => void;
 }) {
   const [q, setQ] = useState("");
@@ -28,6 +30,12 @@ export function SearchPanel({
   const [errors, setErrors] = useState<SourceError[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  /** The result whose details are open in place of the list. */
+  const [selected, setSelected] = useState<SearchResult | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  /** Where you were in the results, to go back to. */
+  const cameFrom = useRef<{ scrollY: number; button: HTMLElement } | null>(null);
+  const watched = useMemo(() => new Map(items.map((i) => [i.key, i])), [items]);
 
   const query = q.trim();
 
@@ -53,7 +61,46 @@ export function SearchPanel({
     };
   }, [query, type]);
 
+  function show(result: SearchResult, button: HTMLElement) {
+    cameFrom.current = { scrollY: window.scrollY, button };
+    setSelected(result);
+  }
+
+  // Details start at the top; going back returns to the result you clicked.
+  useEffect(() => {
+    const from = cameFrom.current;
+    if (!from) return;
+    if (selected) {
+      const section = sectionRef.current;
+      if (section && section.getBoundingClientRect().top < 0) section.scrollIntoView();
+    } else {
+      cameFrom.current = null;
+      if (!from.button.isConnected) return;
+      from.button.focus({ preventScroll: true });
+      window.scrollTo({ top: from.scrollY });
+    }
+  }, [selected]);
+
+  /** Close the details without returning to the clicked result (a new search). */
+  function drop() {
+    cameFrom.current = null;
+    setSelected(null);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key !== "Escape") return;
+    if (selected) {
+      // Esc in the tag field first closes its suggestions.
+      if (e.target instanceof HTMLInputElement && e.target.list) return;
+      e.preventDefault(); // a search field also empties itself on Esc
+      setSelected(null);
+    } else if (e.target instanceof HTMLInputElement) {
+      clear();
+    }
+  }
+
   function clear() {
+    drop();
     setQ("");
     setResults([]);
     setErrors([]);
@@ -63,7 +110,7 @@ export function SearchPanel({
   const open = query.length >= 2;
 
   return (
-    <section aria-label="Search" className="relative flex flex-col gap-3">
+    <section ref={sectionRef} aria-label="Search" onKeyDown={onKeyDown} className="relative flex flex-col gap-3 scroll-mt-4">
       <div className="flex flex-col md:flex-row gap-2 border-2 border-ink bg-paper p-1.5 transition-colors focus-within:border-accent">
         <label className="relative flex-1 flex items-center">
           <span className="sr-only">Search movies, shows and games</span>
@@ -76,12 +123,12 @@ export function SearchPanel({
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
+              drop();
               if (e.target.value.trim().length < 2) {
                 setResults([]);
                 setErrors([]);
               }
             }}
-            onKeyDown={(e) => e.key === "Escape" && clear()}
             placeholder="Search a movie, show or game to track"
             className="w-full bg-transparent pl-11 pr-3 py-2.5 text-[17px] placeholder:text-faint focus:outline-none caret-accent"
           />
@@ -98,7 +145,10 @@ export function SearchPanel({
                 type="button"
                 aria-pressed={highlighted ? undefined : type === t.value}
                 tabIndex={highlighted ? -1 : undefined}
-                onClick={() => setType(t.value)}
+                onClick={() => {
+                  setType(t.value);
+                  drop();
+                }}
                 className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-extrabold uppercase tracking-wider whitespace-nowrap transition-colors ${
                   highlighted || i === styled ? "bg-ink text-paper" : "text-muted hover:text-ink hover:bg-rule"
                 }`}
@@ -111,8 +161,20 @@ export function SearchPanel({
         />
       </div>
 
+      {open && selected && (
+        <SearchDetails
+          key={selected.key}
+          result={selected}
+          item={watched.get(selected.key)}
+          items={items}
+          onAdded={onAdded}
+          onBack={() => setSelected(null)}
+        />
+      )}
+
       {open && (
         <div
+          hidden={selected !== null}
           className="border-2 border-ink bg-paper p-2 shadow-[6px_6px_0_var(--accent)]"
           aria-live="polite"
         >
@@ -128,18 +190,25 @@ export function SearchPanel({
           )}
           <ul className="grid sm:grid-cols-2 gap-1">
             {results.map((r) => (
-              <li key={r.key} className="flex items-center gap-3 p-2 hover:bg-accent-soft">
-                <Poster src={r.posterUrl} title={r.title} className="w-10 h-15 rounded-[2px] shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold truncate" title={r.title}>
-                    {r.title}
-                  </p>
-                  <p className="text-sm text-muted flex items-center gap-1.5">
-                    <TypeIcon type={r.type} className="size-3.5 text-accent shrink-0" />
-                    {r.subtitle}
-                  </p>
-                </div>
-                <AddButton result={r} onList={watchKeys.has(r.key)} onAdded={onAdded} />
+              <li key={r.key} className="flex items-center gap-3 pr-2 hover:bg-accent-soft">
+                <button
+                  type="button"
+                  onClick={(e) => show(r, e.currentTarget)}
+                  className="group flex min-w-0 flex-1 items-center gap-3 p-2 text-left cursor-pointer"
+                >
+                  <Poster src={r.posterUrl} title={r.title} className="w-10 h-15 rounded-[2px] shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold truncate group-hover:text-accent" title={r.title}>
+                      {r.title}
+                    </span>
+                    <span className="text-sm text-muted flex items-center gap-1.5">
+                      <TypeIcon type={r.type} className="size-3.5 text-accent shrink-0" />
+                      {r.subtitle}
+                    </span>
+                  </span>
+                  <span className="sr-only">Show details</span>
+                </button>
+                <AddButton result={r} onList={watched.has(r.key)} onAdded={onAdded} />
               </li>
             ))}
           </ul>

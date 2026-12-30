@@ -25,7 +25,7 @@
 | | |
 |---|---|
 | ⏱️ **Live countdowns** | Every title ticks down in days, hours, minutes and seconds, to midnight on release day in *your* timezone. |
-| 🔍 **One search for everything** | Movies, TV and games from a single search bar. Add anything with one click. |
+| 🔍 **One search for everything** | Movies, TV and games from a single search bar. Click a result to read its story, date, trailer and where to watch right under the search bar, then add it with one click. |
 | 🎯 **Next up, front and centre** | The closest release gets a giant hero card, split along a curve: red on one side, the title's artwork on the other with an animated effect that fits its mood (embers, snow, rain, stars, magic or dust). A dial shows how much of the wait you've already survived. |
 | 📌 **Pin your favourite** | Want a different title up top? Pin it to the Next Up card, and unpin it whenever you like. |
 | 🎞️ **Trailer and details** | Click any poster or title for a panel with the story, cast, crew and the trailer, which plays right inside the app. |

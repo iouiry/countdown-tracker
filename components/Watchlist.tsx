@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
 import { HORIZON_ORDER, HORIZON_TITLES, canLead, horizonOf, pickHero, sortValue, type Horizon } from "@/lib/dates";
 import type { KeyStatus, MediaType, ReleaseItem } from "@/lib/types";
@@ -22,6 +22,8 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "tv", label: "TV" },
   { value: "game", label: "Games" },
 ];
+
+const NO_ITEMS: ReleaseItem[] = [];
 
 export function Watchlist() {
   const now = useNow();
@@ -91,8 +93,6 @@ export function Watchlist() {
     return () => window.removeEventListener(ITEM_UPDATED_EVENT, onUpdated);
   }, []);
 
-  const watchKeys = useMemo(() => new Set((items ?? []).map((i) => i.key)), [items]);
-
   async function remove(item: ReleaseItem) {
     setItems((prev) => prev?.filter((i) => i.key !== item.key) ?? prev);
     try {
@@ -147,7 +147,7 @@ export function Watchlist() {
   return (
     <div className="flex flex-col gap-8 pt-8 sm:pt-10">
       {status && <SetupNotice status={status} />}
-      <SearchPanel watchKeys={watchKeys} onAdded={added} />
+      <SearchPanel items={items ?? NO_ITEMS} onAdded={added} />
 
       {loadError && (
         <p className="border-2 border-accent p-4 font-bold text-accent">

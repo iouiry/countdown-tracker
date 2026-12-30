@@ -65,7 +65,7 @@ app/
   api/refresh/route.ts       # POST {force?}: re-fetch items older than 12h
   api/region/route.ts        # POST {region}: save the country, re-pick movie dates
   api/pin/route.ts           # POST {key | null}: pin a title to the Next Up block (or unpin)
-  api/details/route.ts       # GET ?key=: trailer, credits, where to watch / stores (any title)
+  api/details/route.ts       # GET ?key=&release=1: trailer, credits, where to watch / stores (any title); release = its watchlist date
 components/                  # client components; useNow.ts = shared 1s ticker
 lib/
   types.ts                   # ReleaseItem, SearchResult, ...
@@ -138,7 +138,7 @@ RELEASE_REGION=US      # default country until one is picked in the app
 ```
 npm install
 npm run dev        # http://localhost:3000
-npm test           # vitest (100 tests)
+npm test           # vitest (104 tests)
 npm run lint
 npm run build
 ```
@@ -159,7 +159,8 @@ npm run build
 - There is one accent color. Media types are distinguished by glyph (`TypeIcon`), not by color. Errors use the accent red with bold weight (there is no separate error color).
 - Motion: progress indicators (the film-leader dial) stay static; everything else may move, continuously included (DESIGN.md › Motion). All motion is disabled or reduced to a still state under `prefers-reduced-motion` (the scene then draws one still frame). Pieces: `.rise`/`.spin-in` load sequence; Next Up clock digits roll (`RollingDigit` + `.digit-in/.digit-out`); posters lean toward the pointer with a glare (`Tilt`, fine pointers only) and the day sticker stamps on hover; segmented controls slide their highlight (`SlideHighlight`: a clipped, inert copy of the options); a light runs along the chevrons (`.chev-spark`); the theme icon turns in on switch. Curves: `--ease-out`, `--ease-in-out` in globals.css.
 - **Details panel** (`DetailsPanel.tsx`): clicking a poster or title (watchlist tiles, the hero, Discover) calls `openDetails(target)`, a window event picked up by `DetailsHost` in the layout, a native modal `<dialog>`. Data from `/api/details`: TMDB `append_to_response=videos,credits|aggregate_credits,watch/providers` (cached 12h apart from the refresh call), RAWG game + `/movies` + `/stores`. Trailer = newest official YouTube Trailer, else Teaser, else Clip (`pickTmdbTrailer`); shown as a thumbnail and loaded as a youtube-nocookie iframe only on play. Games: RAWG clips (rare for upcoming games), else a YouTube search link. Watch providers are for the chosen region and must credit JustWatch.
-- **Tags**: edited in the details panel (`TagsEditor`, only for watchlist items: `openDetails({ ...item, onWatchlist: true })`). They save on change. Saves fire the window event `item-updated`, which `Watchlist` applies. Tiles and the hero show the tags (`ItemTags`); the Watchlist has a tag filter row. Suggestions = tags in use + `SUGGESTED_TAGS` (Cinema, Watch with friends, Pre-order).
+- **Search details** (`SearchDetails.tsx`): clicking a search result shows its details under the search bar, in place of the results (kept mounted, hidden). Its date is the watchlist's (saved item, else `release` from `/api/details?release=1`), never the search's, so it can't change after Add. Esc or Back returns to the clicked result (scroll + focus), a second Esc clears the search; typing or switching type closes it. "Full details" opens the panel. Design: `docs/superpowers/specs/2026-12-30-search-details-design.md`.
+- **Tags**: edited in the details panel and the search details (`TagsEditor`, only for watchlist items: `openDetails({ ...item, onWatchlist: true })`). They save on change. Saves fire the window event `item-updated`, which `Watchlist` applies. Tiles and the hero show the tags (`ItemTags`); the Watchlist has a tag filter row. Suggestions = tags in use + `SUGGESTED_TAGS` (Cinema, Watch with friends, Pre-order).
 - **Next Up pick**: `pickHero()` in `lib/dates.ts`: the pinned item (`pinnedKey` in `data/settings.json`, via `lib/server/pin.ts`, sent to the browser in `/api/status`) while it has an exact date still ahead (`canLead`), else the soonest that does. Tiles that can lead get a pin button; the hero shows "Pinned" + Unpin. Removing the pinned title clears the pin; a pin that has passed just falls back.
 - **Next Up scene**: the hero block is split along a rising curve (`CUT` in `NextUpHero.tsx`, a quadratic Bézier; clip-path polygon + gold `--trim` seam). Red gradient above, `HeroScene` below: the title's `backdropUrl` with a slow CSS pan (`.scene-pan`) and a canvas particle effect for its `mood` (embers / snow / rain / stars / magic / dust, picked by `pickMood()` in `lib/mood.ts` from TMDB genres or RAWG genre + tag slugs). The canvas pauses when the tab is hidden or the block is off screen. Inside `.hero-block` the type is always light, in both themes.
 - Hero numbers are sized in container units (`@container` + `cqw`) so a 3-digit day count always fits. Don't size them with `vw`.
