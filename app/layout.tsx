@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { Albert_Sans, Archivo } from "next/font/google";
 import Link from "next/link";
 import { DetailsHost } from "@/components/DetailsPanel";
+import { HeaderMenus } from "@/components/HeaderMenus";
 import { NavLinks } from "@/components/NavLinks";
-import { RegionPicker } from "@/components/RegionPicker";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { NoticeBar } from "@/components/NoticeBar";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -32,21 +32,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="relative isolate min-h-full flex flex-col">
-        <header className="wrap flex flex-wrap items-center gap-x-6 gap-y-1 py-3 sm:py-4">
+        <header className="wrap flex flex-wrap items-center gap-x-6 gap-y-2 py-3 sm:py-4">
           <Link href="/" className="wordmark text-xl sm:text-2xl leading-none py-2">
             Countdowns
           </Link>
           <NavLinks />
-          {/* Phone: name and theme on the first row, pages and country on the second. */}
-          <div className="ml-auto max-sm:order-4">
-            <RegionPicker />
-          </div>
-          <div className="-mr-2.5 max-sm:order-2 max-sm:ml-auto sm:-ml-5">
-            <ThemeToggle />
+          {/* Phone: name, Help and Settings on the first row, the two pages on the second. */}
+          <div className="ml-auto max-sm:order-2">
+            <HeaderMenus />
           </div>
         </header>
         <main className="flex-1">{children}</main>
         <DetailsHost />
+        <NoticeBar />
         <footer className="wrap pt-20 pb-12">
           <div className="border-t-[1.5px] border-rule pt-5 text-sm text-faint">
             <p className="max-w-3xl">

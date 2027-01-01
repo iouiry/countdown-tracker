@@ -132,6 +132,6 @@ export function rawgListResult(game: RawgGame, todayISO: string): SearchResult {
     posterUrl: rawgPoster(game.background_image),
     releaseDate: pick.releaseDate,
     precision: pick.precision,
-    subtitle: year ? `Game, ${year}` : "Game, date TBA",
+    subtitle: year ? `Game, ${year}` : "Game, no date yet",
   };
 }

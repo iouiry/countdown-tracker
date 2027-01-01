@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
-import { countdownParts, countdownTarget, formatRelease } from "@/lib/dates";
+import { canLead, countdownTarget, formatRelease } from "@/lib/dates";
 import { regionName } from "@/lib/regions";
-import type { DatePrecision, ItemDetails, MediaType, Trailer, WatchProvider } from "@/lib/types";
+import { plainLabel } from "@/lib/wording";
+import type { DatePrecision, ItemDetails, MediaType, ReleaseItem, Trailer, WatchProvider } from "@/lib/types";
+import { AddButton } from "./AddButton";
 import { Poster, TYPE_NAMES, TypeIcon } from "./bits";
-import { HmsCountdown } from "./Countdown";
+import { FullCountdown } from "./Countdown";
+import { applyListChange, LIST_EVENT, removeTitle, showFirst, type ListChange } from "./list-events";
 import { TagsEditor } from "./TagsEditor";
+import { useDialog } from "./useDialog";
 import { useNow } from "./useNow";
 import { tagsInUse } from "@/lib/tags";
 
@@ -15,6 +19,7 @@ import { tagsInUse } from "@/lib/tags";
 export interface DetailsTarget {
   key: string;
   type: MediaType;
+  sourceId: string;
   title: string;
   posterUrl: string | null;
   releaseDate: string | null;
@@ -41,44 +46,64 @@ export type Load = { key: string; details: ItemDetails } | { key: string; error:
  * focus stays inside; clicking the dimmed backdrop closes it too.
  */
 export function DetailsHost() {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [target, setTarget] = useState<DetailsTarget | null>(null);
   const [load, setLoad] = useState<Load>(null);
-  const [knownTags, setKnownTags] = useState<string[]>([]);
+  /** Your list and the title at its top, to offer Add, Remove and "Put at the top". */
+  const [list, setList] = useState<ReleaseItem[]>([]);
+  const [topKey, setTopKey] = useState<string | null>(null);
+  const dialog = useDialog(() => setTarget(null));
+  const openDialog = dialog.open;
 
   useEffect(() => {
     const onOpen = (e: Event) => {
       const t = (e as CustomEvent<DetailsTarget>).detail;
       setTarget(t);
-      dialogRef.current?.showModal();
-      if (t.onWatchlist) api.watchlist().then((items) => setKnownTags(tagsInUse(items)), () => undefined);
+      openDialog();
+      Promise.all([api.watchlist(), api.status()]).then(
+        ([items, status]) => {
+          setList(items);
+          setTopKey(status.pinnedKey ?? null);
+        },
+        () => undefined,
+      );
       api.details(t.key).then(
         (details) => setLoad({ key: t.key, details }),
         (err) => setLoad({ key: t.key, error: errorMessage(err) }),
       );
     };
+    const onList = (e: Event) => {
+      const change = (e as CustomEvent<ListChange>).detail;
+      setList((prev) => applyListChange(prev, change));
+      if (change.pinnedKey !== undefined) setTopKey(change.pinnedKey);
+    };
     window.addEventListener(OPEN_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_EVENT, onOpen);
-  }, []);
-
-  // No page scrolling behind the panel.
-  useEffect(() => {
-    document.documentElement.style.overflow = target ? "hidden" : "";
-  }, [target]);
+    window.addEventListener(LIST_EVENT, onList);
+    return () => {
+      window.removeEventListener(OPEN_EVENT, onOpen);
+      window.removeEventListener(LIST_EVENT, onList);
+    };
+  }, [openDialog]);
 
   const current = load && target && load.key === target.key ? load : null;
+  const saved = target ? list.find((i) => i.key === target.key) : undefined;
 
   return (
     <dialog
-      ref={dialogRef}
+      {...dialog.props}
       aria-label={target?.title ?? "Details"}
-      onClose={() => setTarget(null)}
-      onClick={(e) => e.target === dialogRef.current && dialogRef.current.close()}
       className="details-panel m-auto w-[min(64rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain bg-paper text-ink rounded-md p-0"
     >
       {target && (
         // key: a fresh panel (and a stopped video) for every title.
-        <Panel key={target.key} target={target} load={current} knownTags={knownTags} onClose={() => dialogRef.current?.close()} />
+        <Panel
+          key={target.key}
+          target={{ ...target, ...saved, onWatchlist: saved !== undefined || target.onWatchlist }}
+          saved={saved}
+          atTop={topKey === target.key}
+          load={current}
+          knownTags={tagsInUse(list)}
+          onClose={dialog.close}
+        />
       )}
     </dialog>
   );
@@ -86,11 +111,17 @@ export function DetailsHost() {
 
 function Panel({
   target,
+  saved,
+  atTop,
   load,
   knownTags,
   onClose,
 }: {
   target: DetailsTarget;
+  /** The title as it is on your list. */
+  saved: ReleaseItem | undefined;
+  /** You put it at the top of your list. */
+  atTop: boolean;
   load: Load;
   knownTags: string[];
   onClose: () => void;
@@ -108,16 +139,15 @@ function Panel({
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={onClose}
-        className="absolute top-3 right-3 z-10 size-11 grid place-items-center rounded-md bg-[#0f1432]/80 text-on-live transition-colors hover:bg-live"
-        aria-label="Close"
-      >
-        <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-          <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </button>
+      {/* Stays in reach however far you scroll. */}
+      <div className="pointer-events-none sticky top-0 z-10 flex h-0 justify-end">
+        <button type="button" onClick={onClose} className="btn pointer-events-auto mt-3 mr-3 border-[1.5px] border-[#f4f5fa]/50 bg-[#0f1432] text-on-live shadow-[0_2px_12px_rgb(15_20_50/0.5)] hover:bg-live">
+          <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          Close
+        </button>
+      </div>
 
       <TrailerPlayer load={load} title={target.title} backdropUrl={target.backdropUrl ?? null} />
 
@@ -127,27 +157,40 @@ function Panel({
           <div className="min-w-0 flex flex-col gap-2">
             <h2 className="headline text-4xl sm:text-5xl text-balance">{target.title}</h2>
             {details?.tagline && <p className="text-lg text-muted">{details.tagline}</p>}
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
               <TypeIcon type={target.type} className="size-4 text-accent" />
               {facts.map((f) => (
                 <span key={f}>{f}</span>
               ))}
             </p>
             <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <span className="font-bold">{formatRelease(target.releaseDate, target.precision)}</span>
-              {target.releaseLabel && <span className="text-sm text-faint">{target.releaseLabel}</span>}
-              {ahead && (
-                <span className="inline-flex items-baseline gap-2 text-accent">
-                  <span className="numerals text-2xl leading-none">
-                    {countdownParts(countdown, now).days}
-                    <span className="text-sm font-medium ml-0.5">d</span>
-                  </span>
-                  <HmsCountdown target={countdown} className="text-2xl" />
-                </span>
-              )}
+              <span className="text-lg font-bold">{formatRelease(target.releaseDate, target.precision)}</span>
+              {target.releaseLabel && <span className="text-muted">{plainLabel(target.releaseLabel, saved?.region)}</span>}
             </p>
+            {ahead && <FullCountdown target={countdown} className="text-accent" />}
           </div>
         </header>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <AddButton result={target} onList={target.onWatchlist ?? false} className={target.onWatchlist ? "mr-3" : ""} />
+          {saved && now !== null && canLead(saved, now) && (
+            <button type="button" onClick={() => showFirst(atTop ? null : saved)} className="btn btn-line">
+              {atTop ? "Don't keep at top" : "Put at the top of my list"}
+            </button>
+          )}
+          {saved && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                removeTitle(saved);
+              }}
+              className="btn btn-line"
+            >
+              Remove from my list
+            </button>
+          )}
+        </div>
 
         {/* One fixed spot, so it never remounts (and loses a half-typed tag) when the details arrive. */}
         {target.onWatchlist && (
@@ -166,7 +209,7 @@ function Panel({
             <div className="flex flex-col gap-6 min-w-0">
               {details.overview && (
                 <section>
-                  <h3 className="font-bold">Story</h3>
+                  <h3 className="text-lg font-bold">Story</h3>
                   <p className="mt-2 leading-relaxed max-w-[65ch] whitespace-pre-line line-clamp-[12]">{details.overview}</p>
                 </section>
               )}
@@ -174,7 +217,7 @@ function Panel({
                 <dl className="flex flex-wrap gap-x-8 gap-y-3">
                   {details.credits.map((c) => (
                     <div key={c.label}>
-                      <dt className="text-sm text-faint">{c.label}</dt>
+                      <dt className="text-faint">{c.label}</dt>
                       <dd className="font-semibold">{c.names.join(", ")}</dd>
                     </div>
                   ))}
@@ -182,14 +225,14 @@ function Panel({
               )}
               {details.cast.length > 0 && (
                 <section>
-                  <h3 className="font-bold">Cast</h3>
-                  <ul className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4">
+                  <h3 className="text-lg font-bold">Cast</h3>
+                  <ul className="mt-3 grid grid-cols-1 min-[26rem]:grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4">
                     {details.cast.map((c) => (
                       <li key={c.name} className="flex items-center gap-3 min-w-0">
                         <Poster src={c.photoUrl} title={c.name} className="size-12 shrink-0 rounded-full" />
                         <span className="min-w-0">
-                          <span className="block text-sm font-bold leading-tight truncate">{c.name}</span>
-                          {c.character && <span className="block text-xs text-faint leading-tight truncate">{c.character}</span>}
+                          <span className="block font-bold leading-tight">{c.name}</span>
+                          {c.character && <span className="block text-sm text-faint leading-tight">{c.character}</span>}
                         </span>
                       </li>
                     ))}
@@ -200,7 +243,7 @@ function Panel({
 
             <aside className="flex flex-col gap-6">
               <WhereToWatch details={details} target={target} />
-              <section className="flex flex-col gap-1.5 text-sm">
+              <section className="flex flex-col gap-3">
                 {details.homepage && <ExternalLink href={details.homepage}>Official site</ExternalLink>}
                 <ExternalLink href={details.sourceUrl}>{target.type === "game" ? "View on RAWG" : "View on TMDB"}</ExternalLink>
               </section>
@@ -253,13 +296,14 @@ export function TrailerPlayer({
             <img src={`https://i.ytimg.com/vi/${trailer.youtubeKey}/hqdefault.jpg`} alt="" className="absolute inset-0 size-full object-cover" />
             <span aria-hidden className="absolute inset-0 bg-linear-to-t from-[#0f1432]/85 via-[#0f1432]/10 to-transparent" />
             <span className="absolute inset-0 grid place-items-center">
-              <span className={`grid place-items-center rounded-md bg-live transition-transform group-hover:scale-105 ${compact ? "size-14" : "size-20"}`}>
-                <svg viewBox="0 0 24 24" className={`ml-1 ${compact ? "size-6" : "size-9 sm:size-10"}`} aria-hidden>
+              <span className={`flex items-center gap-2 rounded-md bg-live font-bold transition-transform group-hover:scale-105 ${compact ? "px-4 py-3" : "px-5 py-3.5 text-lg sm:px-7 sm:py-5 sm:text-2xl"}`}>
+                <svg viewBox="0 0 24 24" className={compact ? "size-6" : "size-7 sm:size-9"} aria-hidden>
                   <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
                 </svg>
+                Play trailer
               </span>
             </span>
-            <span className={`absolute text-right font-bold drop-shadow ${compact ? "inset-x-3 bottom-2 text-sm truncate" : "right-5 bottom-4 left-5 sm:left-40 text-lg"}`}>{trailer.name}</span>
+            <span className={`absolute text-right font-bold drop-shadow ${compact ? "inset-x-3 bottom-2 text-sm truncate" : "right-5 bottom-4 left-5 sm:left-40 text-lg max-sm:hidden"}`}>{trailer.name}</span>
           </button>
         ))}
 
@@ -295,7 +339,7 @@ export function TrailerPlayer({
           href={details.trailerSearchUrl}
           target="_blank"
           rel="noreferrer"
-          className="absolute top-3 left-3 rounded-md bg-[#0f1432]/80 px-3 py-2 text-sm font-bold transition-colors hover:bg-live"
+          className="btn absolute top-3 left-3 bg-[#0f1432]/80 hover:bg-live max-sm:hidden"
         >
           More trailers on YouTube
         </a>
@@ -308,7 +352,7 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
   if (details.type === "game") {
     return (
       <section>
-        <h3 className="font-bold">Where to get it</h3>
+        <h3 className="text-lg font-bold">Where to get it</h3>
         {details.stores.length ? (
           <ul className="mt-3 flex flex-col gap-1.5">
             {details.stores.map((s) => (
@@ -326,7 +370,7 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-muted">No stores listed yet.</p>
+          <p className="mt-2 text-muted">No stores listed yet.</p>
         )}
       </section>
     );
@@ -336,7 +380,7 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
   const w = details.watch;
   const groups: [string, WatchProvider[]][] = w
     ? ([
-        ["Stream", w.stream],
+        ["With a subscription", w.stream],
         ["Free", w.free],
         ["Rent", w.rent],
         ["Buy", w.buy],
@@ -345,43 +389,42 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
 
   return (
     <section>
-      <h3 className="font-bold">Where to watch</h3>
-      {country && <p className="mt-1 text-xs text-faint">In {country}</p>}
+      <h3 className="text-lg font-bold">Where to watch</h3>
+      {country && <p className="text-muted">In {country}</p>}
       {details.networks.length > 0 && (
         <p className="mt-3 font-bold">
-          Airs on {details.networks.join(", ")}
+          On TV: {details.networks.join(", ")}
         </p>
       )}
       {groups.length ? (
         <div className="mt-3 flex flex-col gap-3">
           {groups.map(([label, list]) => (
             <div key={label}>
-              <p className="text-sm text-faint">{label}</p>
-              <ul className="mt-1.5 flex flex-wrap gap-2">
+              <p className="text-muted">{label}</p>
+              <ul className="mt-1.5 flex flex-col gap-2">
                 {list.map((p) => (
-                  <li key={p.name} title={p.name}>
+                  <li key={p.name} className="flex items-center gap-3">
                     {p.logoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.logoUrl} alt={p.name} className="size-10 rounded-sm" />
-                    ) : (
-                      <span className="inline-block rounded-md bg-raise px-2 py-1 text-xs font-bold">{p.name}</span>
-                    )}
+                      <img src={p.logoUrl} alt="" className="size-10 shrink-0 rounded-sm" />
+                    ) : null}
+                    <span className="font-semibold leading-tight">{p.name}</span>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
-          {w?.link && <ExternalLink href={w.link}>All options on TMDB</ExternalLink>}
+          {w?.link && <ExternalLink href={w.link}>See all the choices</ExternalLink>}
         </div>
       ) : (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-muted">
           {target.type === "movie" && target.precision === "day" && target.releaseDate
-            ? `Not on streaming${country ? ` in ${country}` : ""} yet. ${target.releaseLabel?.startsWith("In theaters") ? "It opens in theaters first." : ""}`
-            : `No streaming options listed${country ? ` in ${country}` : ""} yet.`}
+            ? `You can't watch it at home${country ? ` in ${country}` : ""} yet. ${target.releaseLabel?.startsWith("In theaters") ? "It opens in theaters first." : ""}`
+            : `Nowhere to watch it${country ? ` in ${country}` : ""} yet.`}
         </p>
       )}
       {/* TMDB's watch-provider data comes from JustWatch, which must be credited. */}
-      <p className="mt-3 text-xs text-faint">
+      <p className="mt-3 text-sm text-faint">
         Streaming data from{" "}
         <a href="https://www.justwatch.com" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-accent">
           JustWatch
@@ -393,7 +436,7 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
 
 function ExternalLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-semibold underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">
+    <a href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center self-start gap-1.5 font-semibold underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">
       {children}
       <ArrowOut />
     </a>

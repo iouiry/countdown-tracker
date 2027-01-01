@@ -9,9 +9,9 @@ export type DiscoverSort = "popular" | "soonest" | "latest" | "title";
 
 export const DISCOVER_SORTS: { value: DiscoverSort; label: string }[] = [
   { value: "popular", label: "Most popular" },
-  { value: "soonest", label: "Coming soonest" },
-  { value: "latest", label: "Furthest away" },
-  { value: "title", label: "Title A–Z" },
+  { value: "soonest", label: "Soonest first" },
+  { value: "latest", label: "Furthest away first" },
+  { value: "title", label: "By name, A to Z" },
 ];
 
 /** How many popular titles to load before a sort other than "popular" is applied. */

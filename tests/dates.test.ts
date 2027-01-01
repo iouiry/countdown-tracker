@@ -79,10 +79,10 @@ describe("formatRelease", () => {
   it("formats each precision", () => {
     expect(formatRelease("2027-03-05", "day", "en-US")).toBe("Fri, Mar 5, 2027");
     expect(formatRelease("2027-03-01", "month", "en-US")).toBe("March 2027");
-    expect(formatRelease("2027-07-01", "quarter", "en-US")).toBe("Q3 2027");
+    expect(formatRelease("2027-07-01", "quarter", "en-US")).toBe("July to September 2027");
     expect(formatRelease("2027-01-01", "year", "en-US")).toBe("2027");
-    expect(formatRelease(null, "tba", "en-US")).toBe("Date TBA");
-    expect(formatRelease("2027-01-01", "tba", "en-US")).toBe("Date TBA");
+    expect(formatRelease(null, "tba", "en-US")).toBe("No date yet");
+    expect(formatRelease("2027-01-01", "tba", "en-US")).toBe("No date yet");
   });
 });
 

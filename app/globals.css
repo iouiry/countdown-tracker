@@ -17,7 +17,7 @@
   --accent: #ff001e;
   --accent-soft: rgb(255 0 30 / 0.16);
   --muted: rgb(244 245 250 / 0.78);
-  --faint: rgb(244 245 250 / 0.62);
+  --faint: rgb(244 245 250 / 0.7);
   --rule: rgb(244 245 250 / 0.18);
   --raise: rgb(244 245 250 / 0.07);
   --live: #e0001b;
@@ -35,7 +35,7 @@
   --accent: #e0001b;
   --accent-soft: rgb(224 0 27 / 0.1);
   --muted: rgb(15 20 50 / 0.78);
-  --faint: rgb(15 20 50 / 0.64);
+  --faint: rgb(15 20 50 / 0.72);
   --rule: rgb(15 20 50 / 0.16);
   --raise: rgb(15 20 50 / 0.055);
   color-scheme: light;
@@ -62,6 +62,13 @@
 
 html {
   background: var(--paper);
+}
+/* Settings › Size of the words. All sizes are in rem, so everything grows with it. */
+:root[data-text="large"] {
+  font-size: 118.75%;
+}
+:root[data-text="largest"] {
+  font-size: 137.5%;
 }
 
 body {
@@ -145,10 +152,10 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     padding-inline: 1rem;
     border-radius: 6px;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     font-weight: 700;
     white-space: nowrap;
     cursor: pointer;
@@ -179,11 +186,6 @@ body {
     }
     .btn-line:hover {
       border-color: var(--ink);
-    }
-  }
-  @media (pointer: coarse) {
-    .btn {
-      min-height: 2.75rem;
     }
   }
 }

@@ -41,13 +41,44 @@ export async function POST(req: NextRequest) {
   }
 }
 
+/** Titles removed since the server started, so a removal can be undone exactly (newest last). */
+const removed = new Map<string, { item: ReleaseItem; pinned: boolean }>();
+const MAX_REMOVED = 50;
+
 /** Remove a title: ?key=movie:tmdb:123 */
 export async function DELETE(req: NextRequest) {
   const key = req.nextUrl.searchParams.get("key");
   if (!key) return Response.json({ error: { message: "Missing ?key=" } }, { status: 400 });
-  const items = await updateWatchlist((list) => list.filter((i) => i.key !== key));
-  if ((await currentPin()) === key) await savePin(null);
+  let gone: ReleaseItem | undefined;
+  const items = await updateWatchlist((list) => {
+    gone = list.find((i) => i.key === key);
+    return list.filter((i) => i.key !== key);
+  });
+  const pinned = (await currentPin()) === key;
+  if (pinned) await savePin(null);
+  if (gone) {
+    removed.delete(key);
+    removed.set(key, { item: gone, pinned });
+    if (removed.size > MAX_REMOVED) removed.delete(removed.keys().next().value!);
+  }
   return Response.json({ items });
+}
+
+/** Undo a removal: body { key }. */
+export async function PUT(req: NextRequest) {
+  const body = (await req.json().catch(() => null)) as { key?: unknown } | null;
+  const entry = typeof body?.key === "string" ? removed.get(body.key) : undefined;
+  if (!entry) {
+    return Response.json(
+      { error: { message: "It couldn't be brought back. Search for its name to add it again." } },
+      { status: 404 },
+    );
+  }
+  const { item, pinned } = entry;
+  const items = await updateWatchlist((list) => (list.some((i) => i.key === item.key) ? list : [...list, item]));
+  if (pinned && !(await currentPin())) await savePin(item.key);
+  removed.delete(item.key);
+  return Response.json({ items, pinnedKey: await currentPin() });
 }
 
 /**

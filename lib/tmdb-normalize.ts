@@ -220,9 +220,9 @@ export function tmdbListResult(
   if (type === "movie") {
     subtitle = year ? `Movie, ${year}` : "Movie";
   } else if (date && date > todayISO) {
-    subtitle = `TV series, premieres ${year}`;
+    subtitle = `TV show, starts ${year}`;
   } else {
-    subtitle = year ? `TV series since ${year}` : "TV series";
+    subtitle = year ? `TV show since ${year}` : "TV show";
   }
   return {
     key: itemKey(type, "tmdb", r.id),

@@ -1,18 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { api, errorMessage } from "@/lib/api-client";
-import type { ReleaseItem, SearchResult } from "@/lib/types";
+import { errorMessage } from "@/lib/api-client";
+import type { MediaType } from "@/lib/types";
+import { addTitle } from "./list-events";
 
 export function AddButton({
   result,
   onList,
-  onAdded,
+  short = false,
   className = "",
 }: {
-  result: SearchResult;
+  result: { type: MediaType; sourceId: string; title: string };
   onList: boolean;
-  onAdded: (item: ReleaseItem) => void;
+  /** Just "Add", where a row has no space for more. */
+  short?: boolean;
   className?: string;
 }) {
   const [state, setState] = useState<"idle" | "adding" | "error">("idle");
@@ -20,7 +22,7 @@ export function AddButton({
 
   if (onList) {
     return (
-      <span className={`inline-flex items-center gap-1.5 min-h-10 text-sm font-bold whitespace-nowrap ${className}`}>
+      <span className={`inline-flex items-center gap-1.5 min-h-11 font-bold whitespace-nowrap ${className}`}>
         <svg viewBox="0 0 16 16" className="size-4 text-accent" aria-hidden>
           <path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -33,7 +35,7 @@ export function AddButton({
     setState("adding");
     setError(null);
     try {
-      onAdded(await api.add(result.type, result.sourceId));
+      await addTitle(result);
       setState("idle");
     } catch (e) {
       setError(errorMessage(e));
@@ -48,10 +50,11 @@ export function AddButton({
         onClick={add}
         disabled={state === "adding"}
         className="btn btn-solid"
+        aria-label={state === "idle" ? `Add ${result.title} to my list` : undefined}
       >
-        {state === "adding" ? "Adding…" : state === "error" ? "Try again" : "Add"}
+        {state === "adding" ? "Adding…" : state === "error" ? "Try again" : short ? "Add" : "Add to my list"}
       </button>
-      {error && <span className="text-xs font-bold text-accent max-w-56">{error}</span>}
+      {error && <span className="text-sm font-bold text-accent max-w-56">{error}</span>}
     </span>
   );
 }

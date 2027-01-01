@@ -25,18 +25,19 @@
 | | |
 |---|---|
 | ⏱️ **Live countdowns** | Every title ticks down in days, hours, minutes and seconds, to midnight on release day in *your* timezone. |
-| 🔍 **One search for everything** | Movies, TV and games from a single search bar. Click a result to read its story, date, trailer and where to watch right under the search bar, then add it with one click. |
+| 🙋 **Easy for anyone** | Every button says what it does in plain words, **Help** explains the app in three steps, and **Settings** has bigger text. Removed something by mistake? Press **Undo**. |
+| 🔍 **One search for everything** | Movies, TV and games from a single search bar, on both pages. Click a result to read its story, date, trailer and where to watch right under the search bar, then add it with one click. |
 | 🎯 **Next up, front and centre** | The closest release gets a giant hero card, split along a curve: red on one side, the title's artwork on the other with an animated effect that fits its mood (embers, snow, rain, stars, magic or dust). The curve fills with gold as the wait goes by. |
-| 📅 **Your year at a glance** | A strip of the next twelve months marks every release on your list. Click a month to jump to it; the posters below run in date order, month after month. |
-| 📌 **Pin your favourite** | Want a different title up top? Pin it to the Next Up card, and unpin it whenever you like. |
-| 🎞️ **Trailer and details** | Click any poster or title for a panel with the story, cast, crew and the trailer, which plays right inside the app. |
+| 📅 **Your year at a glance** | A strip of the next twelve months marks every release on your list and says how many there are. Click a month to jump to it; the posters below run in date order, month after month. |
+| 📌 **Your pick at the top** | Want a different title up top? Choose **Put at top**, and change your mind whenever you like. |
+| 🎞️ **Trailer and details** | Click any poster or title for a panel with the story, cast, crew and the trailer, which plays right inside the app. Add, remove or move a title to the top from there too. |
 | 📺 **Where to watch** | The same panel lists the streaming, rental and purchase options in your country (via JustWatch), or the stores that sell a game. |
 | 🏷️ **Tags** | Label titles with tags like "Cinema", "Watch with friends" or "Pre-order", or your own, and filter your list by them. |
-| 🌍 **Dates for your country** | Pick your country from the "Dates for" menu. Movies use local theater dates, and if a country has none yet the app tells you whose date it's showing. |
-| 🗓️ **Honest dates** | "Q3 2027", "2027" or "TBA" when that's all anyone knows. Never a fake countdown. |
+| 🌍 **Dates for your country** | Pick your country in Settings. Movies use local theater dates, and if a country has none yet the app tells you whose date it's showing. |
+| 🗓️ **Honest dates** | "July to September 2027", "2027" or "No date yet" when that's all anyone knows. Never a fake countdown. |
 | 🔔 **Date-change alerts** | Release dates move all the time. The app re-checks every 12 hours and flags anything that slipped. |
-| ✨ **Discover** | Browse popular upcoming movies, new series and the most anticipated games, add them straight to your list, and press **Load more** to keep going. Sort by most popular, coming soonest, furthest away or A–Z. |
-| 🌗 **Dark or light** | Dark by default, with a light mode one click away in the header. It follows your system setting until you choose. |
+| ✨ **Coming soon** | Browse popular upcoming movies, new series and the most anticipated games, add them straight to your list, and press **Show more** to keep going. Order them by most popular, soonest, furthest away or name. |
+| 🌗 **Dark or light** | Dark by default, with a light mode in Settings. It follows your system setting until you choose. |
 | 📱 **Works on your phone** | The same poster wall, two titles per row. |
 
 <br>
@@ -47,7 +48,7 @@
 
 **Your next release, impossible to miss**
 
-<img src="docs/screenshots/watchlist.png" alt="The watchlist: a full-width Next Up countdown for Sekiro: No Defeat, red on the left, the show's artwork on the right, and the year strip below" width="100%">
+<img src="docs/screenshots/watchlist.png" alt="My list: a full-width countdown for Sekiro: No Defeat, red on the left, the show's artwork on the right, and the year strip below" width="100%">
 
 <br><br>
 
@@ -59,19 +60,19 @@
 
 **Trailer, cast and where to watch, one click away**
 
-<img src="docs/screenshots/details.png" alt="The details panel for Harry Potter with the trailer, tags, story, cast and where to watch" width="100%">
+<img src="docs/screenshots/details.png" alt="The details panel for Harry Potter with the trailer, buttons to remove it or put it at the top, tags, story, cast and where to watch" width="100%">
 
 <br><br>
 
 **Prefer it light?**
 
-<img src="docs/screenshots/light.png" alt="The watchlist in light mode" width="100%">
+<img src="docs/screenshots/light.png" alt="My list in light mode" width="100%">
 
 <br><br>
 
-**Discover what's coming**
+**See what's coming soon**
 
-<img src="docs/screenshots/discover.png" alt="The Discover page listing popular upcoming movies" width="100%">
+<img src="docs/screenshots/discover.png" alt="The Coming soon page listing popular upcoming movies" width="100%">
 
 <br><br>
 
@@ -164,9 +165,9 @@ npm run build   # production build
 
 <br>
 
-- **Movies:** the wide theatrical release in your country, then limited release. After the theatrical date passes, it switches to the digital release if that's still ahead. TMDB doesn't have local dates for every country, so if yours has none, the US date stands in and the card says so ("In theaters (US) · no MA date yet").
+- **Movies:** the wide theatrical release in your country, then limited release. After the theatrical date passes, it switches to the digital release if that's still ahead. TMDB doesn't have local dates for every country, so if yours has none, the US date stands in and the card says so ("In theaters (United States), no date for Morocco yet").
 - **TV:** the next episode to air, or the premiere of the next season.
-- **Games:** the earliest upcoming platform release. Games marked "to be announced" show **TBA** rather than a placeholder date.
+- **Games:** the earliest upcoming platform release. Games marked "to be announced" show **No date yet** rather than a placeholder date.
 
 </details>
 

@@ -6,6 +6,8 @@ import { api, errorMessage } from "@/lib/api-client";
 import { canLead, periodOf, pickHero, sortValue, type Period } from "@/lib/dates";
 import type { KeyStatus, MediaType, ReleaseItem } from "@/lib/types";
 import { TypeIcon } from "./bits";
+import { HowItWorks } from "./HowItWorks";
+import { applyListChange, LIST_EVENT, removeTitle, SHOW_TITLE_EVENT, showFirst, titleId, type ListChange } from "./list-events";
 import { ITEM_UPDATED_EVENT } from "./TagsEditor";
 import { hasTag, tagsInUse } from "@/lib/tags";
 import { NextUpHero } from "./NextUpHero";
@@ -18,9 +20,9 @@ import { YearAhead } from "./YearAhead";
 
 type Filter = "all" | MediaType;
 const FILTERS: { value: Filter; label: string }[] = [
-  { value: "all", label: "All" },
+  { value: "all", label: "Everything" },
   { value: "movie", label: "Movies" },
-  { value: "tv", label: "TV" },
+  { value: "tv", label: "TV shows" },
   { value: "game", label: "Games" },
 ];
 
@@ -36,6 +38,8 @@ export function Watchlist() {
   const [filter, setFilter] = useState<Filter>("all");
   const [pinnedKey, setPinnedKey] = useState<string | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
+  /** Element id of a title to scroll to once it's on the page ("Show me"). */
+  const [reveal, setReveal] = useState<string | null>(null);
 
   async function runRefresh(force: boolean) {
     setRefreshing(true);
@@ -43,9 +47,9 @@ export function Watchlist() {
       const r = await api.refresh(force);
       setItems(r.items);
       const notes: string[] = [];
-      if (r.changed.length) notes.push(`${r.changed.length} release date${r.changed.length > 1 ? "s" : ""} moved.`);
+      if (r.changed.length) notes.push(`${r.changed.length} release date${r.changed.length > 1 ? "s" : ""} changed.`);
       if (r.errors.length) notes.push(`Couldn't refresh ${r.errors.map((e) => e.title).join(", ")}. Showing saved dates.`);
-      if (force && !r.changed.length && !r.errors.length) notes.push("All dates are up to date.");
+      if (force && !r.changed.length && !r.errors.length) notes.push("All dates are still right.");
       setRefreshNote(notes.length ? { text: notes.join(" "), error: r.errors.length > 0 } : null);
     } catch (e) {
       setRefreshNote({ text: `Couldn't check for date changes: ${errorMessage(e)}`, error: true });
@@ -94,30 +98,44 @@ export function Watchlist() {
     return () => window.removeEventListener(ITEM_UPDATED_EVENT, onUpdated);
   }, []);
 
-  async function remove(item: ReleaseItem) {
-    setItems((prev) => prev?.filter((i) => i.key !== item.key) ?? prev);
-    try {
-      setItems(await api.remove(item.key));
-    } catch (e) {
-      setRefreshNote({ text: `Couldn't remove ${item.title}: ${errorMessage(e)}`, error: true });
-      setItems(await api.watchlist().catch(() => items));
-    }
-  }
+  // Added, removed, brought back or put at the top, from anywhere in the app.
+  useEffect(() => {
+    const onList = (e: Event) => {
+      const change = (e as CustomEvent<ListChange>).detail;
+      setItems((prev) => applyListChange(prev ?? [], change));
+      if (change.pinnedKey !== undefined) setPinnedKey(change.pinnedKey);
+    };
+    const show = (id: string) => {
+      setFilter("all");
+      setTagFilter(null);
+      setReveal(id);
+    };
+    const onShow = (e: Event) => show(titleId((e as CustomEvent<string>).detail));
+    window.addEventListener(LIST_EVENT, onList);
+    window.addEventListener(SHOW_TITLE_EVENT, onShow);
+    // Arrived from "Show me" on the other page.
+    const hash = window.location.hash.slice(1);
+    const frame = hash.startsWith("title-") ? requestAnimationFrame(() => show(hash)) : 0;
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener(LIST_EVENT, onList);
+      window.removeEventListener(SHOW_TITLE_EVENT, onShow);
+    };
+  }, []);
 
-  /** Pin a title to the Next Up block, or null to go back to the soonest. */
-  async function pin(key: string | null) {
-    const prev = pinnedKey;
-    setPinnedKey(key);
-    try {
-      await api.setPin(key);
-    } catch (e) {
-      setPinnedKey(prev);
-      setRefreshNote({ text: `Couldn't ${key ? "pin" : "unpin"} that title: ${errorMessage(e)}`, error: true });
-    }
-  }
-
-  const added = (item: ReleaseItem) =>
-    setItems((prev) => (prev?.some((i) => i.key === item.key) ? prev : [...(prev ?? []), item]));
+  const ready = items !== null && now !== null;
+  useEffect(() => {
+    if (!reveal || !ready) return;
+    const frame = requestAnimationFrame(() => {
+      const el = document.getElementById(reveal);
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el?.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+      // The outline shows which one it is.
+      el?.querySelector<HTMLElement>("h2 button, h3 button")?.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+      setReveal(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reveal, ready]);
 
   const allTags = tagsInUse(items ?? []);
   // A tag that's no longer on any item stops filtering.
@@ -151,13 +169,13 @@ export function Watchlist() {
 
   return (
     <div>
-      <h1 className="sr-only">Your watchlist</h1>
+      <h1 className="sr-only">My list</h1>
       <div className="wrap flex flex-col gap-4 pb-4">
         {status && <SetupNotice status={status} />}
-        <SearchPanel items={items ?? NO_ITEMS} onAdded={added} />
+        <SearchPanel items={items ?? NO_ITEMS} />
         {loadError && (
           <p className="rounded-md bg-accent-soft p-4 font-bold text-accent">
-            Couldn&apos;t load your watchlist: {loadError}
+            Couldn&apos;t load your list: {loadError}
           </p>
         )}
       </div>
@@ -165,24 +183,22 @@ export function Watchlist() {
       {items === null || now === null ? (
         !loadError && <LoadingWall />
       ) : items.length === 0 ? (
-        <section className="wrap py-16 sm:py-28">
-          <h2 className="headline text-5xl sm:text-7xl max-w-[14ch] text-balance">Nothing to wait for yet</h2>
-          <p className="text-muted mt-5 text-lg max-w-xl">
-            Search for a movie, show or game above and add it to start its countdown, or pick one from what&apos;s coming up.
-          </p>
-          <Link href="/discover" className="btn btn-solid mt-6">
-            Open Discover
+        <section className="wrap flex flex-col gap-8 py-10 sm:py-16">
+          <h2 className="headline text-5xl sm:text-7xl max-w-[14ch] text-balance">What are you waiting for?</h2>
+          <HowItWorks />
+          <Link href="/discover" className="btn btn-solid min-h-14 self-start px-7 text-lg">
+            See what&apos;s coming soon
           </Link>
         </section>
       ) : (
         <>
-          {hero && <NextUpHero item={hero} pinned={heroPinned} onRemove={remove} onUnpin={() => pin(null)} />}
+          {hero && <NextUpHero item={hero} pinned={heroPinned} onRemove={removeTitle} onUnpin={() => showFirst(null)} />}
           {wall.length > 0 && (
             <YearAhead items={wall} hero={hero} now={now} periods={periods.map((p) => ({ key: p.key, title: p.title, count: p.items.length }))} />
           )}
 
           <div className="wrap">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-2 py-5">
               <div className="flex flex-wrap" role="group" aria-label="Show">
                 {FILTERS.map((f) => (
                   <button
@@ -199,7 +215,8 @@ export function Watchlist() {
                 ))}
               </div>
               {allTags.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 sm:border-l-[1.5px] border-rule sm:pl-4" role="group" aria-label="Filter by tag">
+                <div className="flex flex-wrap items-center gap-1.5 sm:border-l-[1.5px] border-rule sm:pl-4" role="group" aria-label="Show only one of your tags">
+                  <span className="mr-1 text-muted">Your tags:</span>
                   {allTags.map((t) => {
                     const on = activeTag?.toLowerCase() === t.toLowerCase();
                     return (
@@ -208,7 +225,7 @@ export function Watchlist() {
                         type="button"
                         aria-pressed={on}
                         onClick={() => setTagFilter(on ? null : t)}
-                        className={`btn px-3 text-sm ${on ? "bg-live text-on-live" : "bg-raise text-muted hover:text-ink"}`}
+                        className={`btn px-3.5 ${on ? "bg-live text-on-live" : "bg-raise text-muted hover:text-ink"}`}
                       >
                         {t}
                       </button>
@@ -216,26 +233,40 @@ export function Watchlist() {
                   })}
                 </div>
               )}
-              <button type="button" onClick={() => runRefresh(true)} disabled={refreshing} className="btn text-sm text-muted hover:text-ink sm:ml-auto max-sm:px-3">
+              <button type="button" onClick={() => runRefresh(true)} disabled={refreshing} className="btn text-muted hover:text-ink sm:ml-auto max-sm:px-3">
                 <svg viewBox="0 0 16 16" className={`size-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden>
                   <path d="M13.5 8a5.5 5.5 0 11-1.6-3.9M13.5 2.5v3h-3" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                {refreshing ? "Checking dates…" : "Check for date changes"}
+                {refreshing ? "Checking dates…" : "Check if dates changed"}
               </button>
             </div>
             {refreshNote && (
-              <p role="status" className={`pb-4 text-sm font-semibold ${refreshNote.error ? "text-accent" : ""}`}>
+              <p role="status" className={`pb-4 font-semibold ${refreshNote.error ? "text-accent" : ""}`}>
                 {refreshNote.text}
               </p>
             )}
 
             {visible.length === 0 && (
-              <p className="py-8 text-muted">
+              <div className="flex flex-col items-start gap-4 py-8 text-lg">
+                <p>
                 {activeTag
                   ? `Nothing${filter === "all" ? "" : ` in ${FILTERS.find((f) => f.value === filter)?.label}`} tagged “${activeTag}”.`
-                  : `No ${FILTERS.find((f) => f.value === filter)?.label.toLowerCase()} on your list.`}
-              </p>
+                  : `No ${FILTERS.find((f) => f.value === filter)?.label.replace(/^[MG]/, (c) => c.toLowerCase())} on your list yet.`}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilter("all");
+                    setTagFilter(null);
+                  }}
+                  className="btn btn-solid"
+                >
+                  Show everything
+                </button>
+              </div>
             )}
+
+            {wall.length > 0 && <p className="pb-6 text-lg text-muted">Choose a poster to read about it, play the trailer or remove it.</p>}
 
             {/* One continuous wall: each period's name sits on its first poster's rail, so no row is left half empty. */}
             <div className={`${WALL} gap-y-10`}>
@@ -247,8 +278,8 @@ export function Watchlist() {
                     index={wall.indexOf(item)}
                     soon={p.key === "week"}
                     period={i === 0 ? { id: `period-${p.key}`, title: p.title, count: p.items.length } : undefined}
-                    onRemove={remove}
-                    onPin={canLead(item, now) ? () => pin(item.key) : undefined}
+                    onRemove={removeTitle}
+                    onPin={canLead(item, now) ? () => showFirst(item) : undefined}
                   />
                 )),
               )}
@@ -265,7 +296,7 @@ const WALL = "wall grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5
 /** The page's shape while the list loads, so nothing jumps when it arrives. */
 function LoadingWall() {
   return (
-    <div role="status" aria-label="Loading your watchlist">
+    <div role="status" aria-label="Loading your list">
       <div className="skeleton h-[43rem] rounded-none lg:h-[clamp(34rem,calc(100svh-16rem),46rem)]" />
       <div className={`wrap mt-40`}>
         <div className={WALL}>

@@ -56,7 +56,7 @@ export function YearAhead({
   };
 
   const look = (key: string) =>
-    `month relative flex min-w-14 flex-1 flex-col justify-end gap-1 pt-3 pb-2.5 text-left text-sm transition-colors enabled:cursor-pointer ${
+    `month relative flex min-w-18 flex-1 flex-col justify-end gap-0.5 pt-3 pb-2.5 text-left text-base leading-tight transition-colors enabled:cursor-pointer ${
       key === activeCell ? "text-ink font-bold after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:bg-accent" : "text-muted enabled:hover:text-ink disabled:text-faint"
     }`;
 
@@ -71,32 +71,40 @@ export function YearAhead({
               type="button"
               disabled={!c.section}
               onClick={() => c.section && jump(c.section)}
-              aria-label={`${c.label}: ${c.own.length} ${c.own.length === 1 ? "title" : "titles"}`}
+              aria-label={`${c.label}: ${titles(c.own.length + (heroDay ? 1 : 0))}`}
               aria-current={c.key === activeCell ? "true" : undefined}
               className={look(c.key)}
             >
-              <span aria-hidden className="relative mr-2 block h-7 border-b-[1.5px] border-rule">
+              <span aria-hidden className="relative mr-2 mb-1 block h-5 border-b-[1.5px] border-rule">
                 {c.own.map((i) => (
-                  <Tick key={i.key} date={i.releaseDate!} className="h-4 bg-accent" />
+                  <Tick key={i.key} date={i.releaseDate!} className="h-3 bg-accent" />
                 ))}
-                {heroDay && <Tick date={heroDay} className="h-6 bg-gold" />}
+                {heroDay && <Tick date={heroDay} className="h-5 bg-gold" />}
               </span>
               <span>
                 {c.label}
                 {c.year && <span className="ml-1 font-normal text-faint max-xl:hidden">{c.year}</span>}
               </span>
+              <Count n={c.own.length + (heroDay ? 1 : 0)} />
             </button>
           );
         })}
         {extras.map((e) => (
-          <button key={e.key} type="button" onClick={() => jump(e.section)} aria-current={e.key === activeCell ? "true" : undefined} className={`${look(e.key)} min-w-18 pl-4`}>
-            <span className="numerals text-lg leading-none">{e.count}</span>
+          <button key={e.key} type="button" onClick={() => jump(e.section)} aria-current={e.key === activeCell ? "true" : undefined} className={`${look(e.key)} min-w-20 pl-4`}>
             <span className="whitespace-nowrap">{e.label}</span>
+            <Count n={e.count} />
           </button>
         ))}
       </div>
     </nav>
   );
+}
+
+const titles = (n: number) => (n === 1 ? "1 title" : `${n} titles`);
+
+/** "6 titles" under a month; an empty month keeps the line, so the row stays even. */
+function Count({ n }: { n: number }) {
+  return <span className="whitespace-nowrap text-sm font-normal text-faint">{n ? titles(n) : "\u00a0"}</span>;
 }
 
 function Tick({ date, className }: { date: string; className: string }) {

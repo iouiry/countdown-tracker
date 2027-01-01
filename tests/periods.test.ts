@@ -23,7 +23,7 @@ describe("periodOf", () => {
   });
 
   it("puts a vague date after the months it covers and before the next one", () => {
-    expect(p("2027-07-01", "quarter").title).toBe("Q3 2027");
+    expect(p("2027-07-01", "quarter").title).toBe("July to September 2027");
     expect(p("2027-07-01", "quarter").order).toBeGreaterThan(p("2027-09-30").order);
     expect(p("2027-07-01", "quarter").order).toBeLessThan(p("2027-10-01").order);
     expect(p("2027-01-01", "year").title).toBe("Sometime in 2027");

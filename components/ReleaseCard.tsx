@@ -2,20 +2,22 @@
 
 import { countdownParts, countdownTarget, formatRelease, parseISODate } from "@/lib/dates";
 import type { ReleaseItem } from "@/lib/types";
+import { plainLabel } from "@/lib/wording";
 import { Poster, TypeIcon } from "./bits";
 import { HmsCountdown } from "./Countdown";
 import { openDetails } from "./DetailsPanel";
+import { titleId } from "./list-events";
 import { Tilt } from "./Tilt";
 import { useNow } from "./useNow";
 
 export function DateMovedNote({ item, tone = "ink" }: { item: ReleaseItem; tone?: "ink" | "paper" }) {
   if (!item.dateChangedAt) return null;
   return (
-    <p className={`inline-flex items-start gap-1.5 text-sm font-semibold leading-snug ${tone === "ink" ? "text-accent" : "text-on-live"}`}>
-      <svg viewBox="0 0 16 16" className={`size-3.5 mt-0.5 shrink-0 ${tone === "ink" ? "text-accent" : "text-on-live"}`} aria-hidden>
+    <p className={`inline-flex items-start gap-1.5 mt-1 font-semibold leading-snug ${tone === "ink" ? "text-accent" : "text-on-live"}`}>
+      <svg viewBox="0 0 16 16" className={`size-4 mt-1 shrink-0 ${tone === "ink" ? "text-accent" : "text-on-live"}`} aria-hidden>
         <path d="M2 8h10M8 4l4 4-4 4" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      {item.previousReleaseDate ? `Date moved, was ${formatRelease(item.previousReleaseDate, item.previousPrecision ?? "tba")}` : "Date announced"}
+      {item.previousReleaseDate ? `New date. It was ${formatRelease(item.previousReleaseDate, item.previousPrecision ?? "tba")}` : "New: the date is out"}
     </p>
   );
 }
@@ -24,23 +26,27 @@ const SHORT_MONTH = new Intl.DateTimeFormat("en-US", { month: "short" });
 
 /**
  * The big line under a poster: the live day count, or the best we can say when
- * there's no exact date ("TBA", "Q3 2027", "Out now").
+ * there's no exact date ("No date yet", "Jul–Sep 2027", "Out now").
  */
 function headlineFor(item: ReleaseItem, now: number): { big: string; small: string; live: boolean } {
   const target = countdownTarget(item);
   if (target) {
     const p = countdownParts(target, now);
     if (p.totalMs === 0) return { big: "Out", small: "now", live: false };
+    if (p.days === 0) return { big: "Tomorrow", small: "", live: false };
     return { big: String(p.days), small: p.days === 1 ? "day" : "days", live: true };
   }
-  if (item.status === "released") return item.type === "tv" ? { big: "End", small: "finished", live: false } : { big: "Out", small: "now", live: false };
+  if (item.status === "released") return item.type === "tv" ? { big: "Out", small: "all of it", live: false } : { big: "Out", small: "now", live: false };
   const d = item.releaseDate ? parseISODate(item.releaseDate) : null;
-  if (!d || item.precision === "tba") return { big: "TBA", small: "no date yet", live: false };
+  if (!d || item.precision === "tba") return { big: "No date", small: "yet", live: false };
   switch (item.precision) {
     case "month":
       return { big: SHORT_MONTH.format(new Date(d.y, d.m - 1, 1)), small: String(d.y), live: false };
     case "quarter":
-      return { big: `Q${Math.floor((d.m - 1) / 3) + 1}`, small: String(d.y), live: false };
+    {
+      const first = Math.floor((d.m - 1) / 3) * 3;
+      return { big: `${SHORT_MONTH.format(new Date(d.y, first, 1))}–${SHORT_MONTH.format(new Date(d.y, first + 2, 1))}`, small: String(d.y), live: false };
+    }
     default:
       return { big: String(d.y), small: "year", live: false };
   }
@@ -54,18 +60,17 @@ export function ItemTags({ item, tone = "ink" }: { item: ReleaseItem; tone?: "in
   return (
     <ul className="mt-1.5 flex flex-wrap items-center gap-1" aria-label="Your tags">
       {tags.slice(0, 3).map((t) => (
-        <li key={t} className={`rounded-sm px-2 py-1 text-xs font-bold leading-none ${chip}`}>
+        <li key={t} className={`rounded-sm px-2 py-1.5 text-sm font-bold leading-none ${chip}`}>
           {t}
         </li>
       ))}
-      {tags.length > 3 && <li className="text-xs font-bold opacity-70">+{tags.length - 3}</li>}
+      {tags.length > 3 && <li className="text-sm font-bold opacity-70">+{tags.length - 3}</li>}
     </ul>
   );
 }
 
-/** Poster buttons show on hover / focus, and always on touch screens. */
-const TILE_CONTROL =
-  "size-8 before:absolute before:-inset-1.5 grid place-items-center rounded-md bg-[#0f1432]/80 text-on-live cursor-pointer hover:bg-live opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-[opacity,background-color]";
+/** Shortcuts on the poster for a mouse or keyboard. On touch screens they're in the details panel, where there's room for them. */
+const TILE_CONTROL = "min-h-11 flex-1 cursor-pointer px-1 text-sm font-bold transition-colors hover:bg-live focus-visible:bg-live";
 
 /** A push pin: "show this one in Next up". */
 export function PinIcon({ className = "size-4" }: { className?: string }) {
@@ -102,9 +107,9 @@ export function ReleaseCard({
   const done = item.status === "released" || (now !== null && target !== null && target.getTime() <= now);
   const details = () => openDetails({ ...item, onWatchlist: true });
   return (
-    <article className="rise group relative flex min-w-0 flex-col" style={{ "--i": Math.min(index, 8) } as React.CSSProperties}>
+    <article id={titleId(item.key)} className="rise group scroll-mt-28 relative flex min-w-0 flex-col" style={{ "--i": Math.min(index, 8) } as React.CSSProperties}>
       {/* scroll-mt: lands just under the sticky year strip. */}
-      <div id={period?.id} data-first={period ? "" : undefined} className="rail scroll-mt-24">
+      <div id={period?.id} data-first={period ? "" : undefined} className="rail scroll-mt-28">
         {period && (
           <h2 className="headline pt-3 text-xl sm:text-2xl whitespace-nowrap">
             {period.title}
@@ -116,53 +121,40 @@ export function ReleaseCard({
         <button type="button" onClick={details} className="block w-full cursor-pointer" aria-label={`${item.title}: details and trailer`}>
           <Poster src={item.posterUrl} title={item.title} className={`w-full aspect-[2/3] rounded-md ${done ? "opacity-60" : ""}`} />
         </button>
-        {onPin && (
-          <button
-            type="button"
-            onClick={onPin}
-            className={`absolute top-2 left-2 ${TILE_CONTROL}`}
-            aria-label={`Show ${item.title} in Next up`}
-            title="Show in Next up"
-          >
-            <PinIcon className="size-4" />
+        <div className="absolute inset-x-0 bottom-0 z-10 flex divide-x divide-[#f4f5fa]/30 overflow-hidden rounded-b-md bg-[#0f1432]/90 text-on-live opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:hidden">
+          {onPin && (
+            <button type="button" onClick={onPin} className={TILE_CONTROL} aria-label={`Put ${item.title} at the top`}>
+              Put at top
+            </button>
+          )}
+          <button type="button" onClick={() => onRemove(item)} className={TILE_CONTROL} aria-label={`Remove ${item.title}`}>
+            Remove
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => onRemove(item)}
-          className={`absolute top-2 right-2 ${TILE_CONTROL}`}
-          aria-label={`Remove ${item.title}`}
-          title="Remove from watchlist"
-        >
-          <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
-            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-        </button>
+        </div>
       </Tilt>
       {big && (
         <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
           <span className={`numerals leading-none ${big.live ? "text-[2.75rem] sm:text-[3.25rem]" : "text-3xl sm:text-4xl"} ${big.live && soon ? "text-accent" : ""}`}>
             {big.big}
           </span>
-          <span className="text-sm font-bold">{big.small}</span>
-          {target && !done && <HmsCountdown target={target} className="ml-auto text-[0.8125rem] text-faint max-sm:hidden" />}
+          <span className="text-lg font-bold">{big.small}</span>
         </p>
       )}
-      {target && !done && <HmsCountdown target={target} className="mt-1 text-sm text-faint sm:hidden" />}
-      <h3 className="mt-2 font-bold leading-snug line-clamp-2" title={item.title}>
+      {target && !done && <HmsCountdown target={target} className="mt-1.5 text-base text-muted" />}
+      <h3 className="mt-3 text-lg font-bold leading-snug line-clamp-3" title={item.title}>
         <button type="button" onClick={details} className="text-left cursor-pointer hover:text-accent">
           {item.title}
         </button>
       </h3>
-      <p className="mt-0.5 flex items-start gap-1.5 text-sm leading-snug text-muted" title={item.releaseLabel}>
-        <TypeIcon type={item.type} className="size-4 mt-px shrink-0 text-accent" />
-        <span className="line-clamp-2">{item.releaseLabel}</span>
+      <p className="mt-1 flex items-start gap-1.5 leading-snug text-muted">
+        <TypeIcon type={item.type} className="size-4 mt-1 shrink-0 text-accent" />
+        <span className="line-clamp-3">{plainLabel(item.releaseLabel, item.region)}</span>
       </p>
       {item.precision === "day" && item.releaseDate && (
-        <p className="mt-0.5 text-sm text-faint">{formatRelease(item.releaseDate, "day")}</p>
+        <p className="mt-1 text-muted">{formatRelease(item.releaseDate, "day")}</p>
       )}
       {!target && item.precision !== "tba" && item.status !== "released" && (
-        <p className="mt-0.5 text-sm text-faint">Exact date not announced</p>
+        <p className="mt-1 text-muted">The exact day isn&apos;t known yet</p>
       )}
       <DateMovedNote item={item} />
       <ItemTags item={item} />

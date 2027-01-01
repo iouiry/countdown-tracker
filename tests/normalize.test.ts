@@ -165,10 +165,10 @@ describe("tmdbListResult", () => {
       "Movie, 2027",
     );
     expect(tmdbListResult({ id: 2, name: "S", first_air_date: "2019-01-01" }, "tv", TODAY).subtitle).toBe(
-      "TV series since 2019",
+      "TV show since 2019",
     );
     expect(tmdbListResult({ id: 3, name: "S", first_air_date: "2027-01-01" }, "tv", TODAY).subtitle).toBe(
-      "TV series, premieres 2027",
+      "TV show, starts 2027",
     );
   });
 });
@@ -243,7 +243,7 @@ describe("normalizeRawgGame", () => {
 
   it("builds list results", () => {
     expect(rawgListResult(game(), TODAY)).toMatchObject({ subtitle: "Game, 2027", releaseDate: "2027-03-05" });
-    expect(rawgListResult(game({ tba: true, released: null }), TODAY).subtitle).toBe("Game, date TBA");
+    expect(rawgListResult(game({ tba: true, released: null }), TODAY).subtitle).toBe("Game, no date yet");
   });
 });
 

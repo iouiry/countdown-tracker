@@ -2,10 +2,12 @@
 
 import { countdownParts, formatRelease, localMidnight, waitProgress } from "@/lib/dates";
 import type { ReleaseItem } from "@/lib/types";
+import { plainLabel } from "@/lib/wording";
 import { Poster, TypeMark } from "./bits";
 import { HeroClock } from "./Countdown";
 import { openDetails } from "./DetailsPanel";
 import { HeroScene } from "./HeroScene";
+import { titleId } from "./list-events";
 import { DateMovedNote, ItemTags, PinIcon } from "./ReleaseCard";
 import { Tilt } from "./Tilt";
 import { useNow } from "./useNow";
@@ -106,7 +108,7 @@ export function NextUpHero({
   const details = () => openDetails({ ...item, onWatchlist: true });
 
   return (
-    <section aria-label="Next up" className="hero-block relative isolate overflow-hidden" style={CLIPS}>
+    <section id={titleId(item.key)} aria-label="Next up" className="hero-block relative isolate overflow-hidden" style={CLIPS}>
       {/* key: a new title opens the curtain again. */}
       <div key={item.key} className="hero-scene absolute inset-0 -z-10 bg-[#0f1432]">
         <div className="absolute inset-0 max-lg:top-1/2 lg:left-[26%]">
@@ -117,13 +119,13 @@ export function NextUpHero({
       <Seam cut={PHONE} progress={progress} className="lg:hidden" />
 
       <div className="wrap relative flex min-h-[43rem] flex-col pt-6 pb-64 lg:min-h-[clamp(34rem,calc(100svh-16rem),46rem)] lg:justify-between lg:gap-8 lg:py-9">
-        <p className="flex items-center gap-2 font-bold">
+        <p className="flex items-center gap-2 text-lg font-bold">
           {pinned && <PinIcon className="size-4 text-gold" />}
-          {pinned ? "Pinned to Next up" : "Next up"}
+          {pinned ? "You put this at the top" : "Out next"}
         </p>
 
         <div
-          className="mt-6 flex items-end gap-4 sm:gap-6 lg:mt-0"
+          className="mt-6 flex flex-wrap items-end gap-x-4 gap-y-3 sm:gap-x-6 lg:mt-0"
           role="timer"
           aria-label={`${p.days} days, ${p.hours} hours, ${p.minutes} minutes to go`}
         >
@@ -132,7 +134,7 @@ export function NextUpHero({
           </span>
           <div aria-hidden className="flex flex-col gap-1.5">
             <span className="headline text-3xl sm:text-5xl">{p.days === 1 ? "day" : "days"}</span>
-            <HeroClock target={target} />
+            <HeroClock target={target} tight={p.days > 99} />
           </div>
         </div>
 
@@ -143,12 +145,12 @@ export function NextUpHero({
             </button>
           </h2>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="font-bold">{formatRelease(item.releaseDate, "day")}</span>
+            <span className="text-lg font-bold">{formatRelease(item.releaseDate, "day")}</span>
             <TypeMark type={item.type} tone="paper" />
-            <span className="text-sm">{item.releaseLabel}</span>
+            <span>{plainLabel(item.releaseLabel, item.region)}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="inline-flex items-center gap-2 text-sm">
+            <span className="inline-flex items-center gap-2">
               <span aria-hidden className="size-2.5 rounded-full bg-gold" />
               {Math.floor(progress * 100)}% of the wait done
             </span>
@@ -156,7 +158,7 @@ export function NextUpHero({
           </div>
           <ItemTags item={item} tone="paper" />
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={details} className="btn max-sm:px-3 max-sm:text-sm bg-on-live text-[#0f1432] hover:bg-gold" aria-label={`${item.title}: trailer and details`}>
+            <button type="button" onClick={details} className="btn max-sm:px-3 bg-on-live text-[#0f1432] hover:bg-gold" aria-label={`Trailer and details: ${item.title}`}>
               <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
                 <path d="M3.5 1.5v13l10.5-6.5z" fill="currentColor" />
               </svg>
@@ -164,11 +166,11 @@ export function NextUpHero({
             </button>
             {/* These two can reach past the curve, so they bring their own ground. */}
             {pinned && (
-              <button type="button" onClick={onUnpin} className="btn max-sm:px-3 max-sm:text-sm bg-[#0f1432]/55 hover:bg-[#0f1432]" aria-label={`Unpin ${item.title}`} title="Show the soonest release here again">
-                Unpin
+              <button type="button" onClick={onUnpin} className="btn max-sm:px-3 bg-[#0f1432]/55 hover:bg-[#0f1432]" title="Show whatever comes out next here instead">
+                Don&apos;t keep at top
               </button>
             )}
-            <button type="button" onClick={() => onRemove(item)} className="btn max-sm:px-3 max-sm:text-sm bg-[#0f1432]/55 hover:bg-[#0f1432]" aria-label={`Remove ${item.title}`}>
+            <button type="button" onClick={() => onRemove(item)} className="btn max-sm:px-3 bg-[#0f1432]/55 hover:bg-[#0f1432]" aria-label={`Remove ${item.title}`}>
               Remove
             </button>
           </div>

@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
-import { countdownParts, countdownTarget, formatRelease } from "@/lib/dates";
+import { countdownTarget, formatRelease } from "@/lib/dates";
 import { tagsInUse } from "@/lib/tags";
 import type { ItemDetails, ReleaseItem, SearchResult } from "@/lib/types";
 import { AddButton } from "./AddButton";
 import { Poster, TYPE_NAMES, TypeIcon } from "./bits";
-import { HmsCountdown } from "./Countdown";
+import { plainLabel } from "@/lib/wording";
+import { FullCountdown } from "./Countdown";
 import { openDetails, runtime, TrailerPlayer, WhereToWatch, type DetailsTarget, type Load } from "./DetailsPanel";
 import { REGION_EVENT } from "./RegionPicker";
 import { TagsEditor } from "./TagsEditor";
@@ -24,14 +25,12 @@ export function SearchDetails({
   result,
   item,
   items,
-  onAdded,
   onBack,
 }: {
   result: SearchResult;
   /** The saved item, when it's on the watchlist. */
   item: ReleaseItem | undefined;
   items: ReleaseItem[];
-  onAdded: (item: ReleaseItem) => void;
   onBack: () => void;
 }) {
   const [loaded, setLoaded] = useState<Loaded>(null);
@@ -96,7 +95,7 @@ export function SearchDetails({
           </svg>
           Back to results
         </button>
-        <AddButton result={result} onList={item !== undefined} onAdded={onAdded} className="pr-1 items-end" />
+        <AddButton result={result} onList={item !== undefined} className="pr-1 items-end" />
       </div>
 
       <div className="grid gap-6 p-4 sm:p-6 md:grid-cols-[1fr_20rem]">
@@ -105,7 +104,7 @@ export function SearchDetails({
             <Poster src={target.posterUrl} title={result.title} className="w-24 sm:w-36 aspect-[2/3] shrink-0 rounded-sm" />
             <div className="flex min-w-0 flex-col gap-2">
               <h2 className="headline text-3xl sm:text-5xl text-balance break-words">{result.title}</h2>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
                 <TypeIcon type={result.type} className="size-4 text-accent" />
                 {facts.map((f) => (
                   <span key={f}>{f}</span>
@@ -115,22 +114,16 @@ export function SearchDetails({
                 <>
                   <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="font-bold">{formatRelease(release.releaseDate, release.precision)}</span>
-                    {release.releaseLabel && <span className="text-sm text-faint">{release.releaseLabel}</span>}
+                    {release.releaseLabel && <span className="text-muted">{plainLabel(release.releaseLabel)}</span>}
                   </p>
                   {ahead ? (
-                    <p className="inline-flex items-baseline gap-2 text-accent">
-                      <span className="numerals text-3xl leading-none">
-                        {countdownParts(countdown, now).days}
-                        <span className="text-sm font-medium ml-0.5">d</span>
-                      </span>
-                      <HmsCountdown target={countdown} className="text-3xl" />
-                    </p>
+                    <FullCountdown target={countdown} className="text-accent" />
                   ) : (
                     release.status === "released" && <p className="font-bold text-accent">Out now</p>
                   )}
                 </>
               ) : loaded ? (
-                <p className="text-sm text-muted">
+                <p className="text-muted">
                   {result.subtitle}. The exact date couldn&apos;t be checked.
                 </p>
               ) : (
@@ -152,7 +145,7 @@ export function SearchDetails({
             <dl className="flex flex-wrap gap-x-8 gap-y-3">
               {details.credits.map((c) => (
                 <div key={c.label}>
-                  <dt className="text-sm text-faint">{c.label}</dt>
+                  <dt className="text-faint">{c.label}</dt>
                   <dd className="font-semibold">{c.names.join(", ")}</dd>
                 </div>
               ))}
@@ -178,7 +171,7 @@ export function SearchDetails({
             }}
             className="btn btn-line"
           >
-            Full details
+            Show everything about it
           </button>
         </aside>
       </div>

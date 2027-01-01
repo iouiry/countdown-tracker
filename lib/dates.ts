@@ -83,15 +83,21 @@ export function waitProgress(startMs: number, target: Date, now: number): number
   return Math.min(1, Math.max(0, (now - startMs) / span));
 }
 
+/** "July to September 2027": clearer than "Q3 2027". */
+function quarterName(y: number, m: number): string {
+  const first = Math.floor((m - 1) / 3) * 3;
+  return `${MONTH_NAME.format(new Date(y, first, 1))} to ${MONTH_NAME.format(new Date(y, first + 2, 1))} ${y}`;
+}
+
 /** Human label for a release date at its precision. */
 export function formatRelease(
   dateStr: string | null,
   precision: DatePrecision,
   locale?: string,
 ): string {
-  if (!dateStr || precision === "tba") return "Date TBA";
+  if (!dateStr || precision === "tba") return "No date yet";
   const p = parseISODate(dateStr);
-  if (!p) return "Date TBA";
+  if (!p) return "No date yet";
   const date = new Date(p.y, p.m - 1, p.d);
   switch (precision) {
     case "day":
@@ -104,7 +110,7 @@ export function formatRelease(
     case "month":
       return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(date);
     case "quarter":
-      return `Q${Math.floor((p.m - 1) / 3) + 1} ${p.y}`;
+      return quarterName(p.y, p.m);
     case "year":
       return String(p.y);
   }
@@ -206,7 +212,7 @@ export function periodOf(item: Pick<ReleaseItem, "releaseDate" | "precision" | "
   if (item.precision === "year") return { key: `${y}`, title: `Sometime in ${y}`, order: y * 12 + 12.75 };
   if (item.precision === "quarter") {
     const q = Math.floor((m - 1) / 3) + 1;
-    return { key: `${y}-Q${q}`, title: `Q${q} ${y}`, order: y * 12 + q * 3 + 0.5 };
+    return { key: `${y}-Q${q}`, title: quarterName(y, m), order: y * 12 + q * 3 + 0.5 };
   }
   const name = MONTH_NAME.format(new Date(y, m - 1, 1));
   return {

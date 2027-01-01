@@ -41,6 +41,14 @@ export const api = {
     (await call<{ items: ReleaseItem[] }>(`/api/watchlist?key=${encodeURIComponent(key)}`, { method: "DELETE" }))
       .items,
 
+  /** Undo a removal: the title comes back as it was (tags, and its place at the top). */
+  restore: (key: string) =>
+    call<{ items: ReleaseItem[]; pinnedKey: string | null }>("/api/watchlist", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key }),
+    }),
+
   /** Save your tags on a watchlist item; returns the updated item. */
   setTags: async (key: string, tags: string[]) =>
     (
