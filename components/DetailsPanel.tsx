@@ -74,7 +74,7 @@ export function DetailsHost() {
       aria-label={target?.title ?? "Details"}
       onClose={() => setTarget(null)}
       onClick={(e) => e.target === dialogRef.current && dialogRef.current.close()}
-      className="details-panel m-auto w-[min(64rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain bg-paper text-ink border-2 border-ink p-0 backdrop:bg-[#0f1432]/80 backdrop:backdrop-blur-sm"
+      className="details-panel m-auto w-[min(64rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain bg-paper text-ink rounded-md p-0"
     >
       {target && (
         // key: a fresh panel (and a stopped video) for every title.
@@ -111,7 +111,7 @@ function Panel({
       <button
         type="button"
         onClick={onClose}
-        className="absolute top-3 right-3 z-10 size-10 grid place-items-center bg-ink text-paper hover:bg-accent"
+        className="absolute top-3 right-3 z-10 size-11 grid place-items-center rounded-md bg-[#0f1432]/80 text-on-live transition-colors hover:bg-live"
         aria-label="Close"
       >
         <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
@@ -125,7 +125,7 @@ function Panel({
         <header className="flex gap-5 items-start">
           <Poster src={target.posterUrl} title={target.title} className="hidden sm:block w-28 aspect-[2/3] shrink-0 rounded-sm -mt-20 ring-4 ring-paper relative" />
           <div className="min-w-0 flex flex-col gap-2">
-            <h2 className="headline text-4xl sm:text-6xl text-balance">{target.title}</h2>
+            <h2 className="headline text-4xl sm:text-5xl text-balance">{target.title}</h2>
             {details?.tagline && <p className="text-lg text-muted">{details.tagline}</p>}
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
               <TypeIcon type={target.type} className="size-4 text-accent" />
@@ -157,7 +157,7 @@ function Panel({
         )}
 
         {load && "error" in load && (
-          <p className="border-2 border-accent p-4 font-bold text-accent">Couldn&apos;t load the details: {load.error}</p>
+          <p className="rounded-md bg-accent-soft p-4 font-bold text-accent">Couldn&apos;t load the details: {load.error}</p>
         )}
         {!load && <p className="text-faint">Loading details…</p>}
 
@@ -166,7 +166,7 @@ function Panel({
             <div className="flex flex-col gap-6 min-w-0">
               {details.overview && (
                 <section>
-                  <h3 className="kicker text-accent">Story</h3>
+                  <h3 className="font-bold">Story</h3>
                   <p className="mt-2 leading-relaxed max-w-[65ch] whitespace-pre-line line-clamp-[12]">{details.overview}</p>
                 </section>
               )}
@@ -174,7 +174,7 @@ function Panel({
                 <dl className="flex flex-wrap gap-x-8 gap-y-3">
                   {details.credits.map((c) => (
                     <div key={c.label}>
-                      <dt className="text-xs font-bold uppercase tracking-widest text-faint">{c.label}</dt>
+                      <dt className="text-sm text-faint">{c.label}</dt>
                       <dd className="font-semibold">{c.names.join(", ")}</dd>
                     </div>
                   ))}
@@ -182,7 +182,7 @@ function Panel({
               )}
               {details.cast.length > 0 && (
                 <section>
-                  <h3 className="kicker text-accent">Cast</h3>
+                  <h3 className="font-bold">Cast</h3>
                   <ul className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-4">
                     {details.cast.map((c) => (
                       <li key={c.name} className="flex items-center gap-3 min-w-0">
@@ -253,7 +253,7 @@ export function TrailerPlayer({
             <img src={`https://i.ytimg.com/vi/${trailer.youtubeKey}/hqdefault.jpg`} alt="" className="absolute inset-0 size-full object-cover" />
             <span aria-hidden className="absolute inset-0 bg-linear-to-t from-[#0f1432]/85 via-[#0f1432]/10 to-transparent" />
             <span className="absolute inset-0 grid place-items-center">
-              <span className={`grid place-items-center bg-accent transition-transform group-hover:scale-105 ${compact ? "size-14 shadow-[4px_4px_0_var(--trim)]" : "size-20 sm:size-24 shadow-[6px_6px_0_var(--trim)]"}`}>
+              <span className={`grid place-items-center rounded-md bg-live transition-transform group-hover:scale-105 ${compact ? "size-14" : "size-20"}`}>
                 <svg viewBox="0 0 24 24" className={`ml-1 ${compact ? "size-6" : "size-9 sm:size-10"}`} aria-hidden>
                   <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
                 </svg>
@@ -282,7 +282,7 @@ export function TrailerPlayer({
               href={details.trailerSearchUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 bg-accent px-4 py-2 font-extrabold uppercase tracking-wider text-sm hover:bg-[#f4f5fa] hover:text-[#0f1432]"
+              className="btn bg-live hover:bg-[#f4f5fa] hover:text-[#0f1432]"
             >
               Find trailers on YouTube
             </a>
@@ -295,7 +295,7 @@ export function TrailerPlayer({
           href={details.trailerSearchUrl}
           target="_blank"
           rel="noreferrer"
-          className="absolute top-3 left-3 bg-[#0f1432]/80 px-3 py-1.5 text-xs font-bold uppercase tracking-wider hover:bg-accent"
+          className="absolute top-3 left-3 rounded-md bg-[#0f1432]/80 px-3 py-2 text-sm font-bold transition-colors hover:bg-live"
         >
           More trailers on YouTube
         </a>
@@ -308,7 +308,7 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
   if (details.type === "game") {
     return (
       <section>
-        <h3 className="kicker text-accent">Where to get it</h3>
+        <h3 className="font-bold">Where to get it</h3>
         {details.stores.length ? (
           <ul className="mt-3 flex flex-col gap-1.5">
             {details.stores.map((s) => (
@@ -317,7 +317,7 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
                   href={s.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-between gap-3 border-2 border-ink px-3 py-2 font-bold hover:bg-ink hover:text-paper"
+                  className="flex items-center justify-between gap-3 rounded-md bg-raise px-3 py-2.5 font-bold transition-colors hover:bg-ink hover:text-paper"
                 >
                   {s.name}
                   <ArrowOut />
@@ -345,7 +345,7 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
 
   return (
     <section>
-      <h3 className="kicker text-accent">Where to watch</h3>
+      <h3 className="font-bold">Where to watch</h3>
       {country && <p className="mt-1 text-xs text-faint">In {country}</p>}
       {details.networks.length > 0 && (
         <p className="mt-3 font-bold">
@@ -356,7 +356,7 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
         <div className="mt-3 flex flex-col gap-3">
           {groups.map(([label, list]) => (
             <div key={label}>
-              <p className="text-xs font-bold uppercase tracking-widest text-faint">{label}</p>
+              <p className="text-sm text-faint">{label}</p>
               <ul className="mt-1.5 flex flex-wrap gap-2">
                 {list.map((p) => (
                   <li key={p.name} title={p.name}>
@@ -364,7 +364,7 @@ export function WhereToWatch({ details, target }: { details: ItemDetails; target
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={p.logoUrl} alt={p.name} className="size-10 rounded-sm" />
                     ) : (
-                      <span className="inline-block border-2 border-ink px-2 py-1 text-xs font-bold">{p.name}</span>
+                      <span className="inline-block rounded-md bg-raise px-2 py-1 text-xs font-bold">{p.name}</span>
                     )}
                   </li>
                 ))}

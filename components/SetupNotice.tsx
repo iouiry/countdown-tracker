@@ -8,7 +8,7 @@ export function SetupNotice({ status }: { status: KeyStatus }) {
     ...(status.rawg ? [] : [{ name: "RAWG_API_KEY", what: "games" }]),
   ];
   return (
-    <section className="border-2 border-accent bg-accent-soft p-5 sm:p-6">
+    <section className="rounded-md bg-accent-soft p-5 sm:p-6">
       <h2 className="headline text-3xl">Add your API keys to start tracking</h2>
       <ul className="mt-3 space-y-1 text-muted">
         {missing.map((m) => (

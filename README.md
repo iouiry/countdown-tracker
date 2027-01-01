@@ -26,7 +26,8 @@
 |---|---|
 | ⏱️ **Live countdowns** | Every title ticks down in days, hours, minutes and seconds, to midnight on release day in *your* timezone. |
 | 🔍 **One search for everything** | Movies, TV and games from a single search bar. Click a result to read its story, date, trailer and where to watch right under the search bar, then add it with one click. |
-| 🎯 **Next up, front and centre** | The closest release gets a giant hero card, split along a curve: red on one side, the title's artwork on the other with an animated effect that fits its mood (embers, snow, rain, stars, magic or dust). A dial shows how much of the wait you've already survived. |
+| 🎯 **Next up, front and centre** | The closest release gets a giant hero card, split along a curve: red on one side, the title's artwork on the other with an animated effect that fits its mood (embers, snow, rain, stars, magic or dust). The curve fills with gold as the wait goes by. |
+| 📅 **Your year at a glance** | A strip of the next twelve months marks every release on your list. Click a month to jump to it; the posters below run in date order, month after month. |
 | 📌 **Pin your favourite** | Want a different title up top? Pin it to the Next Up card, and unpin it whenever you like. |
 | 🎞️ **Trailer and details** | Click any poster or title for a panel with the story, cast, crew and the trailer, which plays right inside the app. |
 | 📺 **Where to watch** | The same panel lists the streaming, rental and purchase options in your country (via JustWatch), or the stores that sell a game. |
@@ -46,19 +47,19 @@
 
 **Your next release, impossible to miss**
 
-<img src="docs/screenshots/watchlist.png" alt="The watchlist: a pinned Next Up card for Path of Exile 2, red on the left and the game's artwork with drifting embers on the right" width="100%">
+<img src="docs/screenshots/watchlist.png" alt="The watchlist: a full-width Next Up countdown for Sekiro: No Defeat, red on the left, the show's artwork on the right, and the year strip below" width="100%">
 
 <br><br>
 
 **Everything you're waiting for, side by side**
 
-<img src="docs/screenshots/grid.png" alt="Poster grid of upcoming movies, shows and games, each with a red day-count sticker" width="100%">
+<img src="docs/screenshots/grid.png" alt="Poster grid of upcoming movies, shows and games, grouped by month, each with its days left in large type" width="100%">
 
 <br><br>
 
 **Trailer, cast and where to watch, one click away**
 
-<img src="docs/screenshots/details.png" alt="The details panel for Avengers: Doomsday with the trailer, tags, story, cast and where to watch" width="100%">
+<img src="docs/screenshots/details.png" alt="The details panel for Harry Potter with the trailer, tags, story, cast and where to watch" width="100%">
 
 <br><br>
 

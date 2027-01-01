@@ -72,7 +72,7 @@ export function TagsEditor({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="kicker text-accent flex-1">Your tags</h3>
+        <h3 className="font-bold flex-1">Your tags</h3>
         <span aria-live="polite" className={`text-xs font-semibold ${save.state === "error" ? "text-accent" : "text-faint"}`}>
           {save.state === "saving" && "Saving…"}
           {save.state === "saved" && "Saved"}
@@ -83,12 +83,12 @@ export function TagsEditor({
       {tags.length > 0 && (
         <ul className="flex flex-wrap gap-1.5" aria-label="Tags">
           {tags.map((t) => (
-            <li key={t} className="inline-flex items-center bg-ink text-paper text-sm font-bold">
+            <li key={t} className="inline-flex items-center overflow-hidden rounded-md bg-ink text-paper text-sm font-bold">
               <span className="pl-2.5 py-1">{t}</span>
               <button
                 type="button"
                 onClick={() => changeTags(tags.filter((x) => x !== t))}
-                className="px-2 py-1 hover:bg-accent"
+                className="px-2 py-2 hover:bg-live hover:text-on-live"
                 aria-label={`Remove tag ${t}`}
               >
                 <svg viewBox="0 0 16 16" className="size-3" aria-hidden>
@@ -119,14 +119,14 @@ export function TagsEditor({
               onChange={(e) => setDraft(e.target.value)}
               maxLength={MAX_TAG_LENGTH}
               placeholder="Add a tag"
-              className="min-w-0 flex-1 border-2 border-ink bg-paper px-3 py-1.5 text-sm placeholder:text-faint focus-visible:outline-offset-0"
+              className="min-w-0 flex-1 rounded-l-md border-[1.5px] border-r-0 border-rule bg-transparent px-3 py-2 text-sm placeholder:text-faint focus-visible:outline-offset-0"
             />
             <datalist id={listId}>
               {suggestions.map((t) => (
                 <option key={t} value={t} />
               ))}
             </datalist>
-            <button type="submit" className="border-2 border-l-0 border-ink bg-ink px-3 text-sm font-extrabold uppercase tracking-wider text-paper hover:bg-accent hover:border-accent">
+            <button type="submit" className="rounded-r-md bg-ink px-4 text-sm font-bold text-paper transition-colors hover:bg-live hover:text-on-live">
               Add
             </button>
           </form>
@@ -137,7 +137,7 @@ export function TagsEditor({
                   key={t}
                   type="button"
                   onClick={() => changeTags([...tags, t])}
-                  className="border-2 border-dashed border-rule px-2 py-0.5 text-xs font-bold text-muted hover:border-ink hover:text-ink"
+                  className="rounded-md bg-raise px-2.5 py-1.5 text-xs font-bold transition-colors text-muted hover:bg-ink hover:text-paper"
                 >
                   + {t}
                 </button>

@@ -83,13 +83,13 @@ export function SearchDetails({
   ].filter(Boolean);
 
   return (
-    <div role="region" aria-label={`Details: ${result.title}`} className="border-2 border-ink bg-paper shadow-[6px_6px_0_var(--accent)]">
-      <div className="flex items-center justify-between gap-3 border-b-2 border-ink p-2">
+    <div role="region" aria-label={`Details: ${result.title}`} className="rounded-md bg-raise">
+      <div className="flex items-center justify-between gap-3 border-b-[1.5px] border-rule p-2">
         <button
           ref={backRef}
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-2 px-2 py-1.5 text-sm font-extrabold uppercase tracking-wider hover:text-accent"
+          className="btn hover:text-accent"
         >
           <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
             <path d="M10 3L5 8l5 5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="square" />
@@ -141,7 +141,7 @@ export function SearchDetails({
 
           {!loaded && <p className="text-faint">Loading details…</p>}
           {loaded && "error" in loaded && (
-            <p className="border-2 border-accent p-4 font-bold text-accent">Couldn&apos;t load the details: {loaded.error}</p>
+            <p className="rounded-md bg-accent-soft p-4 font-bold text-accent">Couldn&apos;t load the details: {loaded.error}</p>
           )}
           {details && (
             <p className={`leading-relaxed max-w-[65ch] whitespace-pre-line line-clamp-6 ${details.overview ? "" : "text-muted"}`}>
@@ -152,7 +152,7 @@ export function SearchDetails({
             <dl className="flex flex-wrap gap-x-8 gap-y-3">
               {details.credits.map((c) => (
                 <div key={c.label}>
-                  <dt className="text-xs font-bold uppercase tracking-widest text-faint">{c.label}</dt>
+                  <dt className="text-sm text-faint">{c.label}</dt>
                   <dd className="font-semibold">{c.names.join(", ")}</dd>
                 </div>
               ))}
@@ -176,7 +176,7 @@ export function SearchDetails({
               setPanelOpens((n) => n + 1);
               openDetails(target);
             }}
-            className="border-2 border-ink px-3 py-2 text-sm font-extrabold uppercase tracking-wider hover:bg-ink hover:text-paper"
+            className="btn btn-line"
           >
             Full details
           </button>

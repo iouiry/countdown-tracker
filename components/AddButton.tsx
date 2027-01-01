@@ -20,8 +20,8 @@ export function AddButton({
 
   if (onList) {
     return (
-      <span className={`inline-flex items-center gap-1.5 text-sm font-semibold text-accent whitespace-nowrap ${className}`}>
-        <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+      <span className={`inline-flex items-center gap-1.5 min-h-10 text-sm font-bold whitespace-nowrap ${className}`}>
+        <svg viewBox="0 0 16 16" className="size-4 text-accent" aria-hidden>
           <path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
         On your list
@@ -47,7 +47,7 @@ export function AddButton({
         type="button"
         onClick={add}
         disabled={state === "adding"}
-        className="px-4 py-1.5 bg-ink text-paper text-sm font-extrabold uppercase tracking-wider whitespace-nowrap transition-colors hover:bg-accent disabled:opacity-60"
+        className="btn btn-solid"
       >
         {state === "adding" ? "Adding…" : state === "error" ? "Try again" : "Add"}
       </button>

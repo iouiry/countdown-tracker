@@ -27,7 +27,7 @@ function setTheme(next: Theme) {
 }
 
 /**
- * Light/dark switch in the bar style of the nav. The theme lives on
+ * Light/dark switch. The theme lives on
  * <html data-theme> (set before paint by THEME_SCRIPT); on the server it is
  * unknown, so the button renders empty until hydrated.
  */
@@ -47,14 +47,13 @@ export function ThemeToggle() {
 
   const label = theme === "light" ? "Switch to dark mode" : "Switch to light mode";
   return (
-    <div className="bg-ink p-1">
       <button
         type="button"
         onClick={toggle}
         disabled={theme === null}
         aria-label={theme ? label : "Theme"}
         title={theme ? label : undefined}
-        className="grid place-items-center size-[1.875rem] sm:size-8 text-paper-muted hover:text-paper hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="grid place-items-center size-11 rounded-md transition-colors hover:bg-raise"
       >
         {theme && (
           <span key={theme} className={`grid place-items-center ${switched ? "icon-in" : ""}`}>
@@ -62,13 +61,12 @@ export function ThemeToggle() {
           </span>
         )}
       </button>
-    </div>
   );
 }
 
 function SunIcon() {
   return (
-    <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
+    <svg viewBox="0 0 20 20" className="size-5" aria-hidden>
       <circle cx="10" cy="10" r="3.6" fill="currentColor" />
       <g stroke="currentColor" strokeWidth="2" strokeLinecap="square">
         <path d="M10 1.5v2.2M10 16.3v2.2M1.5 10h2.2M16.3 10h2.2M4 4l1.5 1.5M14.5 14.5L16 16M4 16l1.5-1.5M14.5 5.5L16 4" />
@@ -79,7 +77,7 @@ function SunIcon() {
 
 function MoonIcon() {
   return (
-    <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
+    <svg viewBox="0 0 20 20" className="size-5" aria-hidden>
       <path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z" fill="currentColor" />
     </svg>
   );

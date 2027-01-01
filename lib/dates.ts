@@ -185,3 +185,44 @@ export function sortValue(item: Pick<ReleaseItem, "releaseDate" | "precision">):
   // Within the same start date, precise dates come before vague ones.
   return item.precision === "day" ? t : t + 1;
 }
+
+/** A stretch of the watchlist wall: "This week", "March", "Q3 2027", "No date yet"… */
+export interface Period {
+  key: string;
+  title: string;
+  /** Sorts periods; a vague one comes after the months it covers. */
+  order: number;
+}
+
+const MONTH_NAME = new Intl.DateTimeFormat("en-US", { month: "long" });
+
+/** The wall section an item belongs to: this week, then its month, quarter or year. */
+export function periodOf(item: Pick<ReleaseItem, "releaseDate" | "precision" | "status">, now: number): Period {
+  const horizon = horizonOf(item, now);
+  if (horizon === "week") return { key: "week", title: HORIZON_TITLES.week, order: 0 };
+  if (horizon === "undated") return { key: "undated", title: HORIZON_TITLES.undated, order: 1e6 };
+  if (horizon === "released") return { key: "released", title: HORIZON_TITLES.released, order: 1e6 + 1 };
+  const { y, m } = parseISODate(item.releaseDate!)!;
+  if (item.precision === "year") return { key: `${y}`, title: `Sometime in ${y}`, order: y * 12 + 12.75 };
+  if (item.precision === "quarter") {
+    const q = Math.floor((m - 1) / 3) + 1;
+    return { key: `${y}-Q${q}`, title: `Q${q} ${y}`, order: y * 12 + q * 3 + 0.5 };
+  }
+  const name = MONTH_NAME.format(new Date(y, m - 1, 1));
+  return {
+    key: `${y}-${String(m).padStart(2, "0")}`,
+    title: y === new Date(now).getFullYear() ? name : `${name} ${y}`,
+    order: y * 12 + m,
+  };
+}
+
+/** The next `count` calendar months, starting with the current one: "2027-01", … */
+export function monthsAhead(now: number, count = 12): { key: string; y: number; m: number }[] {
+  const d = new Date(now);
+  return Array.from({ length: count }, (_, i) => {
+    const month = new Date(d.getFullYear(), d.getMonth() + i, 1);
+    const y = month.getFullYear();
+    const m = month.getMonth() + 1;
+    return { key: `${y}-${String(m).padStart(2, "0")}`, y, m };
+  });
+}

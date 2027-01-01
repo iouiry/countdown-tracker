@@ -7,8 +7,7 @@ import { formatRelease } from "@/lib/dates";
 import { DISCOVER_SORTS, SORT_POOL, isDiscoverSort, sortDiscover, type DiscoverSort } from "@/lib/discover-sort";
 import type { MediaType, ReleaseItem, SearchResult } from "@/lib/types";
 import { AddButton } from "./AddButton";
-import { Poster, TypeIcon } from "./bits";
-import { SlideHighlight } from "./SlideHighlight";
+import { Poster } from "./bits";
 import { Tilt } from "./Tilt";
 import { RelativeDate } from "./Countdown";
 import { REGION_EVENT, type RegionChange } from "./RegionPicker";
@@ -140,100 +139,80 @@ export function Discover() {
   const active = TABS.find((t) => t.value === tab)!;
 
   return (
-    <div className="flex flex-col gap-8 pt-8 sm:pt-12">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <p className="kicker text-ink mb-4">
-            <span aria-hidden className="flex gap-1">
-              <span className="size-3 bg-accent" />
-              <span className="size-3 bg-ink" />
-            </span>
-            Discover
-          </p>
-          <h1 className="headline text-6xl sm:text-8xl">
-            Coming up next<span className="text-accent">.</span>
-          </h1>
-          <p className="text-muted mt-3 text-lg">
-            {current && "worldwide" in current && current.worldwide
-              ? "TMDB lists no upcoming theatrical dates for your country yet, so these are popular upcoming movies worldwide."
-              : active.blurb}
-          </p>
+    <div className="wrap flex flex-col gap-6 pt-8 sm:pt-14">
+      <h1 className="sr-only">Discover</h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        {/* The categories are the headline. */}
+        <div role="tablist" aria-label="Category" className="flex flex-wrap gap-x-4 sm:gap-x-10">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              onClick={() => setTab(t.value)}
+              className={`headline py-1 text-[11vw] sm:text-7xl lg:text-8xl cursor-pointer transition-colors ${
+                tab === t.value ? "text-ink" : "text-ink/25 hover:text-ink/55"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-        <SlideHighlight
-          activeIndex={TABS.findIndex((t) => t.value === tab)}
-          className="flex gap-1 bg-ink p-1"
-          role="tablist"
-          aria-label="Category"
-          render={(highlighted, styled) =>
-            TABS.map((t, i) => (
-              <button
-                key={t.value}
-                type="button"
-                role={highlighted ? undefined : "tab"}
-                aria-selected={highlighted ? undefined : tab === t.value}
-                tabIndex={highlighted ? -1 : undefined}
-                onClick={() => setTab(t.value)}
-                className={`px-4 py-1.5 inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider transition-colors ${
-                  highlighted || i === styled ? "bg-accent text-paper" : "text-paper-muted hover:text-paper"
-                }`}
-              >
-                <TypeIcon type={t.value} className="size-4" />
-                {t.label}
-              </button>
-            ))
-          }
-        />
         <SortPicker value={sort} onChange={changeSort} />
-        </div>
       </div>
+      <p className="max-w-2xl text-lg text-muted">
+        {current && "worldwide" in current && current.worldwide
+          ? "TMDB lists no upcoming theatrical dates for your country yet, so these are popular upcoming movies worldwide."
+          : active.blurb}
+      </p>
 
-      <div className="border-t-2 border-ink" />
       {sort !== "popular" && current && "results" in current && current.results.length > 0 && (
-        <p className="-mt-4 text-sm text-muted" aria-live="polite">
+        <p className="-mt-3 text-sm text-muted" aria-live="polite">
           {filling
             ? `Loading more ${active.noun} to sort…`
             : `The ${current.results.length} most popular upcoming ${active.noun}, ${SORT_PHRASE[sort]}.`}
         </p>
       )}
 
-      {!current && <p className="text-faint">Loading upcoming {active.noun}…</p>}
+      {!current && (
+        <div role="status" aria-label={`Loading upcoming ${active.noun}`} className={GRID}>
+          {Array.from({ length: 12 }, (_, i) => (
+            <div key={i} className="skeleton aspect-[2/3]" />
+          ))}
+        </div>
+      )}
       {current && "error" in current && (
-        <p className="border-2 border-accent p-4 font-bold text-accent">{current.error}</p>
+        <p className="rounded-md bg-accent-soft p-4 font-bold text-accent">{current.error}</p>
       )}
       {current && "results" in current && current.results.length === 0 && (
         <p className="text-muted">Nothing upcoming found right now.</p>
       )}
       {current && "results" in current && (
-        <ul key={`${tab}-${sort}`} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-10">
+        <ul key={`${tab}-${sort}`} className={GRID}>
           {shown.map((r, i) => (
             // --i restarts for each loaded page, so new tiles rise in right away.
-            <li key={r.key} className="rise group flex flex-col gap-3" style={{ "--i": Math.min(i % 20, 15) } as React.CSSProperties}>
+            <li key={r.key} className="rise group flex min-w-0 flex-col" style={{ "--i": Math.min(i % 20, 8) } as React.CSSProperties}>
               <Tilt>
                 <button type="button" onClick={() => openDetails(r)} className="block w-full cursor-pointer" aria-label={`${r.title}: details and trailer`}>
-                  <Poster
-                    src={r.posterUrl}
-                    title={r.title}
-                    className="w-full aspect-[2/3] rounded-sm"
-                  />
+                  <Poster src={r.posterUrl} title={r.title} className="w-full aspect-[2/3] rounded-md" />
                 </button>
-                {/* Red date sticker with a gold offset shadow, slapped over the poster's bottom edge. */}
-                <span className="sticker absolute -bottom-3 left-2 -rotate-2 bg-accent px-2.5 py-1 text-paper numerals text-xl leading-none shadow-[3px_3px_0_var(--ink)]">
-                  <RelativeDate date={r.releaseDate} precision={r.precision} />
-                </span>
               </Tilt>
-              <div className="min-w-0 mt-2">
-                <p className="font-bold leading-snug line-clamp-2 text-ink" title={r.title}>
-                  <button type="button" onClick={() => openDetails(r)} className="text-left hover:text-accent">
-                    {r.title}
-                  </button>
-                </p>
-                <p className="text-sm text-faint mt-0.5">{formatRelease(r.releaseDate, r.precision)}</p>
-              </div>
+              <p className="headline mt-3 text-xl sm:text-2xl">
+                <RelativeDate date={r.releaseDate} precision={r.precision} />
+              </p>
+              <p className="mt-1.5 font-bold leading-snug line-clamp-2" title={r.title}>
+                <button type="button" onClick={() => openDetails(r)} className="text-left cursor-pointer hover:text-accent">
+                  {r.title}
+                </button>
+              </p>
+              <p className="mt-0.5 mb-3 text-sm text-faint">{formatRelease(r.releaseDate, r.precision)}</p>
+              {/* mt-auto: the buttons line up across a row whatever the title's length. */}
               <AddButton
                 result={r}
                 onList={watchKeys.has(r.key)}
                 onAdded={(item) => setItems((prev) => [...prev, item])}
+                className="mt-auto"
               />
             </li>
           ))}
@@ -247,7 +226,7 @@ export function Discover() {
               onClick={loadMore}
               disabled={current.loadingMore}
               aria-busy={current.loadingMore}
-              className="inline-flex items-center gap-2 border-2 border-ink px-6 py-3 font-extrabold uppercase tracking-wider hover:bg-ink hover:text-paper disabled:cursor-wait disabled:opacity-70"
+              className="btn btn-line min-h-12 px-7"
             >
               {current.loadingMore ? "Loading…" : `Load more ${active.noun}`}
             </button>
@@ -267,6 +246,8 @@ export function Discover() {
   );
 }
 
+const GRID = "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-4 lg:gap-x-6 gap-y-10";
+
 const SORT_PHRASE: Record<DiscoverSort, string> = {
   popular: "most popular first",
   soonest: "soonest first",
@@ -274,16 +255,16 @@ const SORT_PHRASE: Record<DiscoverSort, string> = {
   title: "from A to Z",
 };
 
-/** "Sort [Most popular v]", in the style of the "Dates for" picker. */
+/** "Sort [Most popular v]", quiet text like the "Dates for" picker. */
 function SortPicker({ value, onChange }: { value: DiscoverSort; onChange: (s: DiscoverSort) => void }) {
   return (
-    <label className="flex items-center gap-2 bg-ink p-1 pl-3">
-      <span className="text-xs font-extrabold uppercase tracking-widest text-paper-muted">Sort</span>
+    <label className="flex items-center text-sm">
+      <span className="text-faint">Sort by</span>
       <span className="relative">
         <select
           value={value}
           onChange={(e) => isDiscoverSort(e.target.value) && onChange(e.target.value)}
-          className="field-sizing-content appearance-none bg-accent text-paper pl-2.5 pr-7 py-1.5 text-sm font-extrabold uppercase tracking-wider cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&>option]:bg-paper [&>option]:text-ink [&>option]:normal-case"
+          className="field-sizing-content appearance-none rounded-md bg-transparent pl-1.5 pr-7 py-2.5 font-bold cursor-pointer transition-colors hover:bg-raise focus-visible:outline-offset-0 [&>option]:bg-paper [&>option]:text-ink"
         >
           {DISCOVER_SORTS.map((s) => (
             <option key={s.value} value={s.value}>
@@ -291,7 +272,7 @@ function SortPicker({ value, onChange }: { value: DiscoverSort; onChange: (s: Di
             </option>
           ))}
         </select>
-        <svg viewBox="0 0 10 6" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-2.5 text-paper" aria-hidden>
+        <svg viewBox="0 0 10 6" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-2.5 text-ink" aria-hidden>
           <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.6" />
         </svg>
       </span>

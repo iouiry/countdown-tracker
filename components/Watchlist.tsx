@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, errorMessage } from "@/lib/api-client";
-import { HORIZON_ORDER, HORIZON_TITLES, canLead, horizonOf, pickHero, sortValue, type Horizon } from "@/lib/dates";
+import { canLead, periodOf, pickHero, sortValue, type Period } from "@/lib/dates";
 import type { KeyStatus, MediaType, ReleaseItem } from "@/lib/types";
-import { GroupHeading, TypeIcon } from "./bits";
+import { TypeIcon } from "./bits";
 import { ITEM_UPDATED_EVENT } from "./TagsEditor";
 import { hasTag, tagsInUse } from "@/lib/tags";
 import { NextUpHero } from "./NextUpHero";
@@ -14,6 +14,7 @@ import { ReleaseCard } from "./ReleaseCard";
 import { SearchPanel } from "./SearchPanel";
 import { SetupNotice } from "./SetupNotice";
 import { useNow } from "./useNow";
+import { YearAhead } from "./YearAhead";
 
 type Filter = "all" | MediaType;
 const FILTERS: { value: Filter; label: string }[] = [
@@ -128,132 +129,151 @@ export function Watchlist() {
 
   let hero: ReleaseItem | undefined;
   let heroPinned = false;
-  const groups = new Map<Horizon, ReleaseItem[]>();
+  const byPeriod = new Map<string, Period & { items: ReleaseItem[] }>();
   if (now !== null) {
     const pick = pickHero(sorted, pinnedKey, now);
     hero = pick?.item;
     heroPinned = pick?.pinned ?? false;
     for (const item of sorted) {
       if (item === hero) continue;
-      const h = horizonOf(item, now);
-      groups.set(h, [...(groups.get(h) ?? []), item]);
+      const period = periodOf(item, now);
+      const group = byPeriod.get(period.key);
+      if (group) group.items.push(item);
+      else byPeriod.set(period.key, { ...period, items: [item] });
     }
     // Most recently released first.
-    groups.get("released")?.reverse();
+    byPeriod.get("released")?.items.reverse();
   }
 
-  let rowIndex = 0;
+  const periods = [...byPeriod.values()].sort((a, b) => a.order - b.order);
+  const wall = periods.flatMap((p) => p.items);
+  const countOf = (f: Filter) => (items ?? []).filter((i) => f === "all" || i.type === f).length;
 
   return (
-    <div className="flex flex-col gap-8 pt-8 sm:pt-10">
-      {status && <SetupNotice status={status} />}
-      <SearchPanel items={items ?? NO_ITEMS} onAdded={added} />
-
-      {loadError && (
-        <p className="border-2 border-accent p-4 font-bold text-accent">
-          Couldn&apos;t load your watchlist: {loadError}
-        </p>
-      )}
+    <div>
+      <h1 className="sr-only">Your watchlist</h1>
+      <div className="wrap flex flex-col gap-4 pb-4">
+        {status && <SetupNotice status={status} />}
+        <SearchPanel items={items ?? NO_ITEMS} onAdded={added} />
+        {loadError && (
+          <p className="rounded-md bg-accent-soft p-4 font-bold text-accent">
+            Couldn&apos;t load your watchlist: {loadError}
+          </p>
+        )}
+      </div>
 
       {items === null || now === null ? (
-        !loadError && <p className="text-faint">Loading your watchlist…</p>
+        !loadError && <LoadingWall />
       ) : items.length === 0 ? (
-        <section className="py-12 sm:py-20 max-w-3xl">
-          <h2 className="headline text-6xl sm:text-8xl">
-            No countdowns running yet<span className="text-accent">.</span>
-          </h2>
+        <section className="wrap py-16 sm:py-28">
+          <h2 className="headline text-5xl sm:text-7xl max-w-[14ch] text-balance">Nothing to wait for yet</h2>
           <p className="text-muted mt-5 text-lg max-w-xl">
-            Search for a movie, show or game above and add it to start a countdown, or see what&apos;s coming up in{" "}
-            <Link href="/discover" className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">
-              Discover
-            </Link>
-            .
+            Search for a movie, show or game above and add it to start its countdown, or pick one from what&apos;s coming up.
           </p>
+          <Link href="/discover" className="btn btn-solid mt-6">
+            Open Discover
+          </Link>
         </section>
       ) : (
         <>
           {hero && <NextUpHero item={hero} pinned={heroPinned} onRemove={remove} onUnpin={() => pin(null)} />}
+          {wall.length > 0 && (
+            <YearAhead items={wall} hero={hero} now={now} periods={periods.map((p) => ({ key: p.key, title: p.title, count: p.items.length }))} />
+          )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Show">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.value}
-                  type="button"
-                  aria-pressed={filter === f.value}
-                  onClick={() => setFilter(f.value)}
-                  className={`px-3.5 py-1.5 text-sm font-extrabold uppercase tracking-wider border-2 inline-flex items-center gap-1.5 transition-colors ${
-                    filter === f.value ? "border-ink bg-ink text-paper" : "border-rule text-muted hover:border-ink hover:text-ink"
-                  }`}
-                >
-                  {f.value !== "all" && <TypeIcon type={f.value} className="size-4" />}
-                  {f.label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => runRefresh(true)}
-              disabled={refreshing}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-accent disabled:opacity-60"
-            >
-              <svg viewBox="0 0 16 16" className={`size-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden>
-                <path d="M13.5 8a5.5 5.5 0 11-1.6-3.9M13.5 2.5v3h-3" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              {refreshing ? "Checking dates…" : "Check for date changes"}
-            </button>
-          </div>
-          {allTags.length > 0 && (
-            <div className="-mt-4 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by tag">
-              <span className="text-xs font-bold uppercase tracking-widest text-faint mr-1">Tags</span>
-              {allTags.map((t) => {
-                const on = activeTag?.toLowerCase() === t.toLowerCase();
-                return (
+          <div className="wrap">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-5">
+              <div className="flex flex-wrap" role="group" aria-label="Show">
+                {FILTERS.map((f) => (
                   <button
-                    key={t}
+                    key={f.value}
                     type="button"
-                    aria-pressed={on}
-                    onClick={() => setTagFilter(on ? null : t)}
-                    className={`px-2.5 py-1 text-xs font-bold border-2 transition-colors ${
-                      on ? "border-accent bg-accent text-paper" : "border-rule text-muted hover:border-ink hover:text-ink"
-                    }`}
+                    aria-pressed={filter === f.value}
+                    onClick={() => setFilter(f.value)}
+                    className={`btn ${filter === f.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
                   >
-                    {t}
+                    {f.value !== "all" && <TypeIcon type={f.value} className="size-4 max-sm:hidden" />}
+                    {f.label}
+                    <span className="text-sm font-medium opacity-70">{countOf(f.value)}</span>
                   </button>
-                );
-              })}
+                ))}
+              </div>
+              {allTags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 sm:border-l-[1.5px] border-rule sm:pl-4" role="group" aria-label="Filter by tag">
+                  {allTags.map((t) => {
+                    const on = activeTag?.toLowerCase() === t.toLowerCase();
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setTagFilter(on ? null : t)}
+                        className={`btn px-3 text-sm ${on ? "bg-live text-on-live" : "bg-raise text-muted hover:text-ink"}`}
+                      >
+                        {t}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <button type="button" onClick={() => runRefresh(true)} disabled={refreshing} className="btn text-sm text-muted hover:text-ink sm:ml-auto max-sm:px-3">
+                <svg viewBox="0 0 16 16" className={`size-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden>
+                  <path d="M13.5 8a5.5 5.5 0 11-1.6-3.9M13.5 2.5v3h-3" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {refreshing ? "Checking dates…" : "Check for date changes"}
+              </button>
             </div>
-          )}
-          {refreshNote && (
-            <p className={`text-sm font-semibold -mt-4 ${refreshNote.error ? "text-accent" : "text-ink"}`}>{refreshNote.text}</p>
-          )}
+            {refreshNote && (
+              <p role="status" className={`pb-4 text-sm font-semibold ${refreshNote.error ? "text-accent" : ""}`}>
+                {refreshNote.text}
+              </p>
+            )}
 
-          {visible.length === 0 && (
-            <p className="text-muted">
-              {activeTag
-                ? `Nothing${filter === "all" ? "" : ` in ${FILTERS.find((f) => f.value === filter)?.label}`} tagged “${activeTag}”.`
-                : `No ${FILTERS.find((f) => f.value === filter)?.label.toLowerCase()} on your list.`}
-            </p>
-          )}
+            {visible.length === 0 && (
+              <p className="py-8 text-muted">
+                {activeTag
+                  ? `Nothing${filter === "all" ? "" : ` in ${FILTERS.find((f) => f.value === filter)?.label}`} tagged “${activeTag}”.`
+                  : `No ${FILTERS.find((f) => f.value === filter)?.label.toLowerCase()} on your list.`}
+              </p>
+            )}
 
-          {HORIZON_ORDER.filter((h) => groups.get(h)?.length).map((h) => (
-            <section key={h} aria-labelledby={`group-${h}`} className="mt-2">
-              <GroupHeading id={`group-${h}`} title={HORIZON_TITLES[h]} count={groups.get(h)!.length} />
-              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-5 gap-y-10">
-                {groups.get(h)!.map((item) => (
+            {/* One continuous wall: each period's name sits on its first poster's rail, so no row is left half empty. */}
+            <div className={`${WALL} gap-y-10`}>
+              {periods.map((p) =>
+                p.items.map((item, i) => (
                   <ReleaseCard
                     key={item.key}
                     item={item}
-                    index={rowIndex++}
+                    index={wall.indexOf(item)}
+                    soon={p.key === "week"}
+                    period={i === 0 ? { id: `period-${p.key}`, title: p.title, count: p.items.length } : undefined}
                     onRemove={remove}
-                    onPin={canLead(item, now!) ? () => pin(item.key) : undefined}
+                    onPin={canLead(item, now) ? () => pin(item.key) : undefined}
                   />
-                ))}
-              </div>
-            </section>
-          ))}
+                )),
+              )}
+            </div>
+          </div>
         </>
       )}
+    </div>
+  );
+}
+
+const WALL = "wall grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6";
+
+/** The page's shape while the list loads, so nothing jumps when it arrives. */
+function LoadingWall() {
+  return (
+    <div role="status" aria-label="Loading your watchlist">
+      <div className="skeleton h-[43rem] rounded-none lg:h-[clamp(34rem,calc(100svh-16rem),46rem)]" />
+      <div className={`wrap mt-40`}>
+        <div className={WALL}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="skeleton aspect-[2/3]" />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,27 +1,31 @@
 @import "tailwindcss";
 
 /*
- * "Guernsey" — a club-colours poster: navy ground, gold type, a red live light.
- * Three colors only (plus alpha tints of them), named by role:
- *   paper  Navy #0F1432  page, type on the red hero block
- *   ink    Gold #FFAA00  type, rules, pills, the poster fallback
- *   accent Red  #FF001E  the live signal: day counts, the hero block, active states, errors
- * Light mode is the "away kit": the same roles on a cool white ground, navy
- * type, a slightly deeper red for contrast, gold kept as trim (the chevrons).
+ * "Opening Night": the artwork and the day count are the show, everything else
+ * is quiet. Only the user's palette (plus alpha tints), named by role:
+ *   paper   page ground          dark #0F1432 · light #F4F5FA
+ *   ink     type, active pills   dark #F4F5FA · light #0F1432
+ *   accent  red type and icons   dark #FF001E · light #E0001B
+ *   live    red fills            #E0001B in both (light type on it is readable)
+ *   gold    #FFAA00              the wait passed so far, the title in Next up
  * The theme is set on <html data-theme> by a script in app/layout.tsx.
- * Previous designs are saved in git as tags `design-premiere` and `design-signal`.
+ * Earlier designs are git tags: design-premiere, design-signal, design-guernsey(-v2, -v3).
  */
 :root {
   --paper: #0f1432;
-  --ink: #ffaa00;
+  --ink: #f4f5fa;
   --accent: #ff001e;
   --accent-soft: rgb(255 0 30 / 0.16);
-  --muted: rgb(255 170 0 / 0.82);
-  --faint: rgb(255 170 0 / 0.66);
-  --rule: rgb(255 170 0 / 0.28);
-  --paper-muted: rgb(15 20 50 / 0.74);
-  --paper-rule: rgb(15 20 50 / 0.28);
-  --trim: #ffaa00;
+  --muted: rgb(244 245 250 / 0.78);
+  --faint: rgb(244 245 250 / 0.62);
+  --rule: rgb(244 245 250 / 0.18);
+  --raise: rgb(244 245 250 / 0.07);
+  --live: #e0001b;
+  --on-live: #f4f5fa;
+  --on-live-muted: rgb(244 245 250 / 0.86);
+  --gold: #ffaa00;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   color-scheme: dark;
 }
 
@@ -30,11 +34,10 @@
   --ink: #0f1432;
   --accent: #e0001b;
   --accent-soft: rgb(224 0 27 / 0.1);
-  --muted: rgb(15 20 50 / 0.8);
+  --muted: rgb(15 20 50 / 0.78);
   --faint: rgb(15 20 50 / 0.64);
-  --rule: rgb(15 20 50 / 0.2);
-  --paper-muted: rgb(244 245 250 / 0.82);
-  --paper-rule: rgb(244 245 250 / 0.3);
+  --rule: rgb(15 20 50 / 0.16);
+  --raise: rgb(15 20 50 / 0.055);
   color-scheme: light;
 }
 
@@ -46,10 +49,15 @@
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-rule: var(--rule);
-  --color-paper-muted: var(--paper-muted);
-  --color-paper-rule: var(--paper-rule);
+  --color-raise: var(--raise);
+  --color-live: var(--live);
+  --color-on-live: var(--on-live);
+  --color-on-live-muted: var(--on-live-muted);
+  --color-gold: var(--gold);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
+  --radius-sm: 4px;
+  --radius-md: 6px;
 }
 
 html {
@@ -64,174 +72,252 @@ body {
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--paper);
+  background: var(--live);
+  color: var(--on-live);
 }
 
 :focus-visible {
   outline: 2.5px solid var(--ink);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
-/* ---------- Signature: nested chevron stripes, like the stripes on a club jumper ---------- */
-
-.chevrons {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: clamp(5rem, 12vw, 8.5rem);
-  aspect-ratio: 250 / 215;
-  z-index: -1;
-  pointer-events: none;
+/* The page's left and right edges: header, hero content, wall and footer share them. */
+.wrap {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 3.5rem);
 }
 
-/* Small caps label with a trailing rule: "NEXT UP ———". */
-.kicker {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.75rem;
+/* ---------- Type: one display family, Archivo, played on its width axis ---------- */
+
+.headline {
+  font-family: var(--font-display), sans-serif;
+  font-stretch: 86%;
   font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
 }
 
-.kicker::after {
-  content: "";
-  flex: 1;
-  max-width: 10rem;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.6;
-}
-
-/* ---------- Type ---------- */
-
-/* Archivo's width axis, squeezed for numbers and headlines alike. */
 .numerals {
   font-family: var(--font-display), sans-serif;
   font-variant-numeric: tabular-nums lining-nums;
-  font-stretch: 68%;
+  font-stretch: 84%;
   font-weight: 800;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.03em;
 }
 
-/* Ultra-condensed caps, like the poster's "OUR COLOURS". */
-.headline {
+.wordmark {
   font-family: var(--font-display), sans-serif;
-  font-stretch: 62%;
+  font-stretch: 122%;
   font-weight: 900;
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
-  line-height: 0.9;
+  letter-spacing: -0.045em;
 }
 
-/* ---------- Film leader dial ---------- */
-
-/* The arc's angle, set inline from waitProgress(). Registered so it can animate on load. */
-@property --sweep {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
+/* The big day count always fills the same space: fewer digits, wider digits. */
+.day-count {
+  font-family: var(--font-display), sans-serif;
+  font-variant-numeric: lining-nums;
+  font-weight: 900;
+  line-height: 0.74;
+  letter-spacing: -0.045em;
+  font-size: clamp(8rem, min(36vw, 36svh), 17rem);
+  font-stretch: 125%;
+}
+.day-count[data-digits="2"] {
+  font-stretch: 104%;
+}
+.day-count[data-digits="3"] {
+  font-stretch: 70%;
+}
+.day-count[data-digits="4"] {
+  font-stretch: 62%;
+  font-size: clamp(6rem, min(27vw, 30svh), 13rem);
 }
 
-/* Gold trim in both themes, on the red hero block. Static: no per-second motion. */
-.leader-sweep {
-  background: conic-gradient(var(--trim) var(--sweep), transparent var(--sweep));
+/* ---------- Controls ---------- */
+
+/* In a layer, so a utility on the button still wins. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding-inline: 1rem;
+    border-radius: 6px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform 140ms var(--ease-out),
+      background-color 160ms ease,
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+  .btn-solid {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .btn-line {
+    border: 1.5px solid var(--rule);
+  }
+  @media (hover: hover) {
+    .btn-solid:hover {
+      background: var(--live);
+      color: var(--on-live);
+    }
+    .btn-line:hover {
+      border-color: var(--ink);
+    }
+  }
+  @media (pointer: coarse) {
+    .btn {
+      min-height: 2.75rem;
+    }
+  }
 }
 
-/* ---------- Next Up scene ---------- */
+/* ---------- Next up ---------- */
 
 /*
- * The Next Up block is split along a rising curve: the red half (upper left)
- * and the moving scene (lower right). Type crosses both, so inside the block
- * it is always light on dark/red, in either theme; the dial keeps a white
- * face with navy numbers.
+ * Red field on the left, the title's moving artwork on the right, split along a
+ * curve. The curve is the wait itself: gold up to today. The clip paths come
+ * from NextUpHero (--clip-*), one for phones and one for wide screens.
  */
 .hero-block {
-  --paper: #f4f5fa;
-  --paper-muted: rgb(244 245 250 / 0.85);
-  --paper-rule: rgb(244 245 250 / 0.32);
-  --ink: #0f1432;
-  --faint: rgb(15 20 50 / 0.64);
-  background: linear-gradient(125deg, var(--accent) 35%, color-mix(in oklab, var(--accent) 72%, #0f1432) 100%);
-  text-shadow: 0 1px 14px rgb(15 20 50 / 0.35);
+  background: linear-gradient(115deg, var(--live) 30%, color-mix(in oklab, var(--live) 62%, #0f1432) 78%);
+  color: var(--on-live);
+}
+.hero-scene {
+  clip-path: var(--clip-sm);
+  animation: curtain-sm 1100ms var(--ease-in-out) both;
+}
+@media (min-width: 64rem) {
+  .hero-scene {
+    clip-path: var(--clip-lg);
+    animation-name: curtain-lg;
+  }
+}
+/* Opening night: the red curtain sweeps back to the curve. */
+@keyframes curtain-sm {
+  from {
+    clip-path: var(--shut-sm);
+  }
+}
+@keyframes curtain-lg {
+  from {
+    clip-path: var(--shut-lg);
+  }
+}
+.hero-seam {
+  animation: appear 500ms ease 900ms both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 /* The artwork drifts and zooms like a slow camera move. */
 @keyframes scene-pan {
   from {
-    transform: scale(1.08) translate3d(-1.5%, 1%, 0);
+    transform: scale(1.04) translate3d(-1%, 0.8%, 0);
   }
   to {
-    transform: scale(1.2) translate3d(2%, -1.5%, 0);
+    transform: scale(1.14) translate3d(1.5%, -1%, 0);
   }
 }
-
 .scene-pan {
   animation: scene-pan 32s ease-in-out infinite alternate;
 }
 
+/* ---------- The wall ---------- */
+
+/* Every tile hangs from a rail; a period's first tile carries its name and a strong rail. */
+.rail {
+  position: relative;
+  height: 3.5rem;
+}
+/* Drawn across the gap too, so the wall reads as one line of time. */
+.rail::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% + var(--wall-gap));
+  height: 2px;
+  background: var(--rule);
+}
+.rail[data-first]::before {
+  background: linear-gradient(to right, var(--ink) 60%, var(--rule));
+}
+.wall {
+  --wall-gap: 1rem;
+  overflow-x: clip;
+  column-gap: var(--wall-gap);
+}
+@media (min-width: 64rem) {
+  .wall {
+    --wall-gap: 1.5rem;
+  }
+}
+
+/* ---------- Loading ---------- */
+
+.skeleton {
+  background: var(--raise);
+  border-radius: 6px;
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
 /* ---------- Details panel ---------- */
 
-/* Opening the panel answers a click, so it gets a short rise. */
 @keyframes panel-in {
   from {
     opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(20px) scale(0.985);
   }
 }
-
 .details-panel[open] {
-  animation: panel-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  outline: none; /* focus starts on the dialog itself */
+  animation: panel-in 280ms var(--ease-out);
+}
+.details-panel::backdrop {
+  background: rgb(15 20 50 / 0.78);
+  backdrop-filter: blur(6px);
+  animation: appear 200ms ease;
 }
 
-/* ---------- Motion: one load sequence (plus the Next Up scene) ---------- */
+/* ---------- Motion ---------- */
 
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(14px);
   }
 }
-
-@keyframes spin-in {
-  from {
-    opacity: 0;
-    transform: rotate(-90deg) scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 .rise {
-  animation: rise 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  animation-delay: calc(var(--i, 0) * 55ms + 200ms);
+  animation: rise 520ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
 }
 
-.spin-in {
-  animation: spin-in 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-/* ---------- Motion pass (DESIGN.md › Motion: everything but progress may move) ---------- */
-
-:root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-}
-
-/* Next Up clock: a changed digit rolls in from above while the old one drops out. */
+/* Next up clock: a changed digit rolls in from above while the old one drops out. */
 .digit {
   position: relative;
   display: inline-block;
@@ -260,25 +346,6 @@ body {
   }
 }
 
-/* A light runs along the corner chevrons, one stripe after another, like a lit sign. */
-.chev-spark {
-  stroke-dasharray: 34 720;
-  stroke-dashoffset: 34;
-  stroke-linecap: butt;
-  opacity: 0.55;
-  animation: chev-spark 7s linear infinite;
-  animation-delay: calc(var(--i) * 0.35s);
-}
-@keyframes chev-spark {
-  0% {
-    stroke-dashoffset: 34;
-  }
-  45%,
-  100% {
-    stroke-dashoffset: -480;
-  }
-}
-
 /* Posters lean toward the pointer (set from JS on the element itself) with a soft glare. */
 .tilt {
   transition: transform 220ms var(--ease-out);
@@ -298,13 +365,17 @@ body {
   .tilt:hover .tilt-glare {
     opacity: 1;
   }
-  /* The day sticker gets a little stamp when its poster is hovered. */
-  .group:hover .sticker {
-    transform: rotate(-2deg) scale(1.06);
-  }
 }
-.sticker {
-  transition: transform 220ms var(--ease-out);
+
+/* Year ahead: a month's marks stretch under the pointer. */
+.tick {
+  transform-origin: bottom;
+  transition: transform 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .month:hover .tick {
+    transform: scaleY(1.3);
+  }
 }
 
 /* Segmented controls: the active highlight slides between options (SlideHighlight). */
@@ -326,12 +397,17 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  *::backdrop {
     animation: none !important;
     transition: none !important;
   }
-  .chev-spark,
   .digit-out {
     display: none;
   }
+}
+
+/* The wall clips its sides (see .rail::before), so focus rings there go inside. */
+.wall :focus-visible {
+  outline-offset: -2px;
 }

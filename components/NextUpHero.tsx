@@ -1,39 +1,90 @@
 "use client";
 
-import { formatRelease, localMidnight } from "@/lib/dates";
+import { countdownParts, formatRelease, localMidnight, waitProgress } from "@/lib/dates";
 import type { ReleaseItem } from "@/lib/types";
 import { Poster, TypeMark } from "./bits";
+import { HeroClock } from "./Countdown";
 import { openDetails } from "./DetailsPanel";
 import { HeroScene } from "./HeroScene";
-import { FilmLeader, HeroClock, WaitCaption } from "./Countdown";
 import { DateMovedNote, ItemTags, PinIcon } from "./ReleaseCard";
+import { Tilt } from "./Tilt";
+import { useNow } from "./useNow";
 
 /**
- * The split's curve, rising from low on the left edge to the top-right corner:
- * a quadratic Bézier in the block's own 0..1 box. The red half sits above it,
- * the moving scene (HeroScene) below.
+ * The split between the red field and the artwork: a quadratic Bézier in the
+ * block's own 0..1 box. On a wide screen it rises from the bottom-left corner
+ * to the top edge; on a phone the red sits above the artwork.
  */
-const CUT = { start: [0, 0.9], control: [0.62, 0.7], end: [1, 0] } as const;
+type Point = readonly [number, number];
+type Cut = { start: Point; control: Point; end: Point };
+const WIDE: Cut = { start: [0, 1], control: [0.64, 0.99], end: [0.72, 0] };
+const PHONE: Cut = { start: [0, 0.8], control: [0.7, 0.82], end: [1, 0.55] };
 
-function cutPoints(steps = 24): [number, number][] {
-  const { start: a, control: c, end: b } = CUT;
-  return Array.from({ length: steps + 1 }, (_, i) => {
-    const t = i / steps;
-    const u = 1 - t;
-    return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
-  });
-}
+const at = ({ start: a, control: c, end: b }: Cut, t: number): [number, number] => {
+  const u = 1 - t;
+  return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]];
+};
 
 const pct = (n: number) => `${(n * 100).toFixed(2)}%`;
-const SCENE_CLIP = `polygon(${[...cutPoints(), [1, 1], [0, 1]].map(([x, y]) => `${pct(x)} ${pct(y)}`).join(", ")})`;
-const SEAM_PATH = `M${CUT.start.join(" ")} Q${CUT.control.join(" ")} ${CUT.end.join(" ")}`;
+const STEPS = Array.from({ length: 25 }, (_, i) => i / 24);
+
+/** The artwork's outline: along the curve, then round the bottom-right. `shut` = all red, the curtain closed. */
+function clip(cut: Cut, wide: boolean, shut = false) {
+  const points = STEPS.map((t): [number, number] => {
+    const [x, y] = at(cut, t);
+    if (!shut) return [x, y];
+    return wide ? [1 + x * 0.3, y] : [x, 1 + y * 0.1];
+  });
+  const corner: [number, number][] = [
+    [1, wide ? 0 : 1],
+    [1, 1],
+    [0, 1],
+  ];
+  return `polygon(${[...points, ...corner].map(([x, y]) => `${pct(x)} ${pct(y)}`).join(", ")})`;
+}
+
+const CLIPS = {
+  "--clip-lg": clip(WIDE, true),
+  "--shut-lg": clip(WIDE, true, true),
+  "--clip-sm": clip(PHONE, false),
+  "--shut-sm": clip(PHONE, false, true),
+} as React.CSSProperties;
 
 /**
- * The soonest exact-dated release on a block split along a rising curve: a red
- * gradient above, the title's artwork with a genre-matched particle effect
- * below, and a gold seam between. Film-leader dial with the day count, then
- * the title and the rest of the clock. The poster is pinned over the
- * block's top-right corner.
+ * The seam is the wait: gold from the day you added the title up to today, faint
+ * from today to release day (the far end). Static by rule: it only shows a value.
+ */
+function Seam({ cut, progress, className }: { cut: Cut; progress: number; className: string }) {
+  const x = progress * cut.end[0];
+  // The curve only ever moves right, so the point above x is found by halving.
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(cut, mid)[0] < x) lo = mid;
+    else hi = mid;
+  }
+  const path = (from: number, to: number) =>
+    "M" + STEPS.map((s) => at(cut, from + (to - from) * s).map((n) => n.toFixed(4)).join(" ")).join("L");
+  const [dotX, dotY] = at(cut, lo);
+  return (
+    <div aria-hidden className={`hero-seam pointer-events-none absolute inset-0 ${className}`}>
+      <svg viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 size-full">
+        <path d={path(lo, 1)} fill="none" stroke="#F4F5FA" strokeOpacity="0.45" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <path d={path(0, lo)} fill="none" stroke="var(--gold)" strokeWidth="6" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span
+        className="absolute size-4 -translate-1/2 rounded-full bg-gold ring-4 ring-[#0f1432]"
+        style={{ left: pct(dotX), top: pct(dotY) }}
+      />
+    </div>
+  );
+}
+
+/**
+ * The pinned (or soonest) exact-dated release, across the full width: a red
+ * field with the giant day count, the title's moving artwork beyond the curve,
+ * and its poster.
  */
 export function NextUpHero({
   item,
@@ -47,98 +98,90 @@ export function NextUpHero({
   onRemove: (item: ReleaseItem) => void;
   onUnpin: () => void;
 }) {
+  const now = useNow();
   const target = item.releaseDate ? localMidnight(item.releaseDate) : null;
-  if (!target) return null;
+  if (!target || now === null) return null;
+  const p = countdownParts(target, now);
+  const progress = waitProgress(Date.parse(item.addedAt), target, now);
+  const details = () => openDetails({ ...item, onWatchlist: true });
+
   return (
-    <section aria-label="Next up" className="relative mt-2 lg:mt-10">
-      <div className="hero-block relative overflow-hidden text-paper">
-        <div aria-hidden className="absolute inset-0" style={{ clipPath: SCENE_CLIP }}>
+    <section aria-label="Next up" className="hero-block relative isolate overflow-hidden" style={CLIPS}>
+      {/* key: a new title opens the curtain again. */}
+      <div key={item.key} className="hero-scene absolute inset-0 -z-10 bg-[#0f1432]">
+        <div className="absolute inset-0 max-lg:top-1/2 lg:left-[26%]">
           <HeroScene backdropUrl={item.backdropUrl ?? item.posterUrl} mood={item.mood ?? "dust"} />
         </div>
-        <svg aria-hidden viewBox="0 0 1 1" preserveAspectRatio="none" className="absolute inset-0 size-full pointer-events-none">
-          <path d={SEAM_PATH} fill="none" stroke="var(--trim)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <div className="relative grid gap-8 p-6 sm:p-10 md:grid-cols-[auto_1fr] items-center lg:pr-56">
-          <div className="justify-self-center md:justify-self-start flex flex-col items-center gap-3">
-            <FilmLeader target={target} startMs={Date.parse(item.addedAt)} />
-            <WaitCaption target={target} startMs={Date.parse(item.addedAt)} />
-          </div>
-          <div className="min-w-0 flex flex-col gap-5">
-            <div>
-              <p className="kicker">
-                {pinned && <PinIcon className="size-3.5 -mr-1.5" />}
-                {pinned ? "Pinned" : "Next up"}
-              </p>
-              <h2 className="headline text-5xl sm:text-7xl mt-3 text-balance">
-                <button type="button" onClick={() => openDetails({ ...item, onWatchlist: true })} className="text-left uppercase hover:underline decoration-4 underline-offset-8">
-                  {item.title}
-                </button>
-              </h2>
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <TypeMark type={item.type} tone="paper" />
-                <span className="text-paper-muted">{item.releaseLabel}</span>
-                <span className="font-bold">{formatRelease(item.releaseDate, "day")}</span>
-              </div>
-              <DateMovedNote item={item} tone="paper" />
-              <ItemTags item={item} tone="paper" />
-            </div>
-            <div className="@container">
-              <HeroClock target={target} />
-            </div>
+      </div>
+      <Seam cut={WIDE} progress={progress} className="max-lg:hidden" />
+      <Seam cut={PHONE} progress={progress} className="lg:hidden" />
+
+      <div className="wrap relative flex min-h-[43rem] flex-col pt-6 pb-64 lg:min-h-[clamp(34rem,calc(100svh-16rem),46rem)] lg:justify-between lg:gap-8 lg:py-9">
+        <p className="flex items-center gap-2 font-bold">
+          {pinned && <PinIcon className="size-4 text-gold" />}
+          {pinned ? "Pinned to Next up" : "Next up"}
+        </p>
+
+        <div
+          className="mt-6 flex items-end gap-4 sm:gap-6 lg:mt-0"
+          role="timer"
+          aria-label={`${p.days} days, ${p.hours} hours, ${p.minutes} minutes to go`}
+        >
+          <span className="day-count" data-digits={String(p.days).length} aria-hidden>
+            {p.days}
+          </span>
+          <div aria-hidden className="flex flex-col gap-1.5">
+            <span className="headline text-3xl sm:text-5xl">{p.days === 1 ? "day" : "days"}</span>
+            <HeroClock target={target} />
           </div>
         </div>
-        {/* The hero item isn't repeated in the list below, so it needs its own controls. */}
-        {/* Below lg the buttons sit in their own row so they never cover the countdown labels. */}
-        <div className="relative flex flex-wrap items-center justify-end gap-1 px-3 pb-3 -mt-2 lg:absolute lg:bottom-4 lg:right-4 lg:p-0 lg:mt-0">
-          <button
-            type="button"
-            onClick={() => openDetails({ ...item, onWatchlist: true })}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-paper-muted hover:bg-paper hover:text-ink"
-            aria-label={`${item.title}: details and trailer`}
-          >
-            <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
-              <path d="M4.5 2.5v11l9-5.5z" fill="currentColor" />
-            </svg>
-            Trailer &amp; details
-          </button>
-          {pinned && (
-            <button
-              type="button"
-              onClick={onUnpin}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-paper-muted hover:bg-paper hover:text-ink"
-              aria-label={`Unpin ${item.title}`}
-              title="Show the soonest release here again"
-            >
-              <PinIcon className="size-3.5" />
-              Unpin
+
+        <div className="mt-7 max-w-[34rem] lg:mt-0">
+          <h2 className="headline text-[2.5rem] sm:text-6xl text-balance break-words">
+            <button type="button" onClick={details} className="text-left cursor-pointer hover:underline decoration-3 underline-offset-6">
+              {item.title}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => onRemove(item)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-paper-muted hover:bg-paper hover:text-ink"
-            aria-label={`Remove ${item.title}`}
-          >
-            <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
-              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-            Remove
-          </button>
+          </h2>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-bold">{formatRelease(item.releaseDate, "day")}</span>
+            <TypeMark type={item.type} tone="paper" />
+            <span className="text-sm">{item.releaseLabel}</span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="inline-flex items-center gap-2 text-sm">
+              <span aria-hidden className="size-2.5 rounded-full bg-gold" />
+              {Math.floor(progress * 100)}% of the wait done
+            </span>
+            <DateMovedNote item={item} tone="paper" />
+          </div>
+          <ItemTags item={item} tone="paper" />
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <button type="button" onClick={details} className="btn max-sm:px-3 max-sm:text-sm bg-on-live text-[#0f1432] hover:bg-gold" aria-label={`${item.title}: trailer and details`}>
+              <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
+                <path d="M3.5 1.5v13l10.5-6.5z" fill="currentColor" />
+              </svg>
+              Trailer and details
+            </button>
+            {/* These two can reach past the curve, so they bring their own ground. */}
+            {pinned && (
+              <button type="button" onClick={onUnpin} className="btn max-sm:px-3 max-sm:text-sm bg-[#0f1432]/55 hover:bg-[#0f1432]" aria-label={`Unpin ${item.title}`} title="Show the soonest release here again">
+                Unpin
+              </button>
+            )}
+            <button type="button" onClick={() => onRemove(item)} className="btn max-sm:px-3 max-sm:text-sm bg-[#0f1432]/55 hover:bg-[#0f1432]" aria-label={`Remove ${item.title}`}>
+              Remove
+            </button>
+          </div>
+        </div>
+
+        <div className="absolute right-[clamp(1rem,4vw,3.5rem)] bottom-6 w-28 sm:w-36 lg:bottom-9 lg:w-56">
+          <Tilt>
+            <button type="button" onClick={details} aria-label={`${item.title}: poster, opens details`} className="block w-full cursor-pointer">
+              <Poster src={item.posterUrl} title={item.title} className="w-full aspect-[2/3] rounded-md shadow-[0_18px_50px_rgb(15_20_50/0.55)]" />
+            </button>
+          </Tilt>
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => openDetails({ ...item, onWatchlist: true })}
-        aria-label={`${item.title}: details and trailer`}
-        className="hidden lg:block absolute right-10 -top-8 rotate-3 rise cursor-pointer transition-transform hover:rotate-1 hover:-translate-y-1"
-        style={{ "--i": 0 } as React.CSSProperties}
-      >
-        <Poster
-          src={item.posterUrl}
-          title={item.title}
-          className="w-40 h-60 rounded-sm ring-4 ring-ink shadow-[10px_10px_0_var(--paper)]"
-        />
-      </button>
     </section>
   );
 }

@@ -35,8 +35,8 @@ export function HeroScene({ backdropUrl, mood }: { backdropUrl: string | null | 
       )}
       {/* Mood light: a fire glow from below for embers, a cold wash for snow and rain. */}
       <div aria-hidden className={`absolute inset-0 ${MOOD_LIGHT[mood]}`} />
-      {/* Navy scrim so the hero's light type stays readable over any artwork. */}
-      <div aria-hidden className="absolute inset-0 bg-linear-to-r from-[#0f1432]/65 via-[#0f1432]/30 to-transparent" />
+      {/* Navy at the left edge, where the artwork starts behind the red and the buttons can reach. */}
+      <div aria-hidden className="absolute inset-0 bg-linear-to-r from-[#0f1432]/50 lg:from-[#0f1432] via-[#0f1432]/15 via-30% to-transparent" />
       <canvas ref={canvasRef} aria-hidden className="absolute inset-0 size-full" />
     </div>
   );

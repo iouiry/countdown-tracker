@@ -48,8 +48,8 @@ export function TypeIcon({ type, className = "size-4" }: { type: MediaType; clas
 /** Glyph + type name. */
 export function TypeMark({ type, tone = "ink" }: { type: MediaType; tone?: "ink" | "paper" }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-sm ${tone === "ink" ? "text-muted" : "text-paper-muted"}`}>
-      <TypeIcon type={type} className={`size-4 ${tone === "ink" ? "text-accent" : "text-paper"}`} />
+    <span className={`inline-flex items-center gap-1.5 text-sm ${tone === "ink" ? "text-muted" : "text-on-live"}`}>
+      <TypeIcon type={type} className={`size-4 ${tone === "ink" ? "text-accent" : "text-on-live"}`} />
       {TYPE_NAMES[type]}
     </span>
   );
@@ -72,7 +72,7 @@ export function Poster({
   const shown = candidates[attempt];
   if (!shown) {
     return (
-      <div aria-hidden className={`bg-ink text-paper grid place-items-center headline text-2xl ${className}`}>
+      <div aria-hidden className={`bg-raise text-muted grid place-items-center headline text-2xl ${className}`}>
         {title.slice(0, 1)}
       </div>
     );
@@ -85,17 +85,7 @@ export function Poster({
       alt=""
       loading="lazy"
       onError={() => setFailures({ src, count: attempt + 1 })}
-      className={`object-cover bg-ink ${className}`}
+      className={`object-cover bg-raise ${className}`}
     />
-  );
-}
-
-/** Poster-style section heading with the count set as a red superscript. */
-export function GroupHeading({ id, title, count }: { id: string; title: string; count: number }) {
-  return (
-    <h2 id={id} className="headline text-4xl sm:text-5xl mb-2 flex items-start gap-2">
-      {title}
-      <span className="numerals text-accent text-lg sm:text-xl leading-none">{count}</span>
-    </h2>
   );
 }

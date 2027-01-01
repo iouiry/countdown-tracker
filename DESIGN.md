@@ -30,7 +30,7 @@ The user's taste, learned from their corrections. Each rule says why, and the co
 
 ## Process
 
-- **Before every big redesign (palette, hero, layout system, overall look), save the current design as an annotated git tag `design-<name>` and tell the user the restore command: `git checkout <tag> -- app/globals.css app/layout.tsx components/`.** Saved so far: `design-premiere`, `design-signal`, `design-guernsey`, `design-guernsey-v2`.
+- **Before every big redesign (palette, hero, layout system, overall look), save the current design as an annotated git tag `design-<name>` and tell the user the restore command: `git checkout <tag> -- app/globals.css app/layout.tsx components/`.** Saved so far: `design-premiere`, `design-signal`, `design-guernsey`, `design-guernsey-v2`, `design-guernsey-v3`.
   Why: the user wants a way back if they don't like the new look.
   <!-- 2026-12-06: "Save this one in case I didn't like the change and I want to go back to it"; 2026-12-10: applies to "every big redesign" -->
 

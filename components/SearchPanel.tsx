@@ -111,7 +111,7 @@ export function SearchPanel({
 
   return (
     <section ref={sectionRef} aria-label="Search" onKeyDown={onKeyDown} className="relative flex flex-col gap-3 scroll-mt-4">
-      <div className="flex flex-col md:flex-row gap-2 border-2 border-ink bg-paper p-1.5 transition-colors focus-within:border-accent">
+      <div className="flex flex-col md:flex-row gap-1 rounded-md bg-raise p-1 ring-ink transition-shadow focus-within:ring-2">
         <label className="relative flex-1 flex items-center">
           <span className="sr-only">Search movies, shows and games</span>
           <svg viewBox="0 0 24 24" className="absolute left-3 size-5 text-ink" aria-hidden>
@@ -129,13 +129,13 @@ export function SearchPanel({
                 setErrors([]);
               }
             }}
-            placeholder="Search a movie, show or game to track"
-            className="w-full bg-transparent pl-11 pr-3 py-2.5 text-[17px] placeholder:text-faint focus:outline-none caret-accent"
+            placeholder="Find a movie, show or game"
+            className="w-full bg-transparent pl-11 pr-3 py-2.5 text-[17px] font-medium placeholder:text-faint focus:outline-none focus-visible:outline-none caret-accent"
           />
         </label>
         <SlideHighlight
           activeIndex={SEARCH_TYPES.findIndex((t) => t.value === type)}
-          className="flex gap-1"
+          className="flex"
           role="group"
           aria-label="Search in"
           render={(highlighted, styled) =>
@@ -149,8 +149,8 @@ export function SearchPanel({
                   setType(t.value);
                   drop();
                 }}
-                className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-extrabold uppercase tracking-wider whitespace-nowrap transition-colors ${
-                  highlighted || i === styled ? "bg-ink text-paper" : "text-muted hover:text-ink hover:bg-rule"
+                className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-2.5 text-sm font-bold whitespace-nowrap transition-colors ${
+                  highlighted || i === styled ? "bg-ink text-paper" : "text-muted hover:text-ink"
                 }`}
               >
                 {t.value !== "all" && <TypeIcon type={t.value} className="size-4" />}
@@ -175,7 +175,7 @@ export function SearchPanel({
       {open && (
         <div
           hidden={selected !== null}
-          className="border-2 border-ink bg-paper p-2 shadow-[6px_6px_0_var(--accent)]"
+          className="rounded-md bg-raise p-2"
           aria-live="polite"
         >
           {errors.map((e) => (
@@ -190,13 +190,13 @@ export function SearchPanel({
           )}
           <ul className="grid sm:grid-cols-2 gap-1">
             {results.map((r) => (
-              <li key={r.key} className="flex items-center gap-3 pr-2 hover:bg-accent-soft">
+              <li key={r.key} className="flex items-center gap-3 rounded-md pr-2 transition-colors hover:bg-raise">
                 <button
                   type="button"
                   onClick={(e) => show(r, e.currentTarget)}
                   className="group flex min-w-0 flex-1 items-center gap-3 p-2 text-left cursor-pointer"
                 >
-                  <Poster src={r.posterUrl} title={r.title} className="w-10 h-15 rounded-[2px] shrink-0" />
+                  <Poster src={r.posterUrl} title={r.title} className="w-12 h-18 rounded-sm shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold truncate group-hover:text-accent" title={r.title}>
                       {r.title}
@@ -213,7 +213,7 @@ export function SearchPanel({
             ))}
           </ul>
           <div className="flex justify-end px-2 pt-1">
-            <button type="button" onClick={clear} className="text-sm font-semibold text-muted hover:text-accent">
+            <button type="button" onClick={clear} className="btn text-muted hover:text-ink">
               Close search
             </button>
           </div>
